@@ -283,7 +283,7 @@ allow-licenses:
   - Ruby # Ruby License - permissive
   - LicenseRef-scancode-google-patent-license-golang # Google patent license for Go standard library dependencies (BSD-3-Clause + patent grant)
   # Source-available licenses (allowed only where their restrictions do not apply to our usage)
-  - Elastic-2.0 # Elastic License 2.0 - permits use/copy/modify; only restricts offering the software itself as a managed service.
+  - Elastic-2.0 # Elastic License 2.0 - source-available; restricts hosted/managed service offerings, circumventing license-key functionality, and removing licensing or copyright notices.
 ```
 
 > [!NOTE]  
