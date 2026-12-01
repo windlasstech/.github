@@ -1,0 +1,19 @@
+docs/security/dependency-security.md
+  s_d9ad1a3416cf74::t_0694f22d0e8af1 299-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf2c46fa35d2fcd60d7e383e3021353c06677f86",
+  "prompts": {},
+  "sessions": {
+    "s_d9ad1a3416cf74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_dcd6538b9ffeJV9BPUx0Oxm5LC",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
