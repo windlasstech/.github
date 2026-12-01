@@ -276,12 +276,14 @@ allow-licenses:
   # Public domain dedications (no attribution required)
   - CC0-1.0 # Creative Commons Zero - public domain dedication
   - Unlicense # The Unlicense - public domain dedication (not "unlicensed")
-  # Google patent license for Go standard library dependencies
-  - LicenseRef-scancode-google-patent-license-golang # Google patent license for Go (BSD-3-Clause + patent grant)
   # Language-specific permissive licenses
   - Python-2.0 # Python Software Foundation License - permissive
+  - PSF-2.0 # Python Software Foundation License 2.0 - permissive, GPL-compatible
   - PHP-3.01 # PHP License v3.01 - permissive
   - Ruby # Ruby License - permissive
+  - LicenseRef-scancode-google-patent-license-golang # Google patent license for Go standard library dependencies (BSD-3-Clause + patent grant)
+  # Source-available licenses (allowed only where their restrictions do not apply to our usage)
+  - Elastic-2.0 # Elastic License 2.0 - source-available; restricts hosted/managed service offerings, circumventing license-key functionality, and removing licensing or copyright notices.
 ```
 
 > [!NOTE]  
@@ -293,6 +295,11 @@ as `golang.org/x/sys` and `golang.org/x/term` are licensed
 `BSD-3-Clause AND LicenseRef-scancode-google-patent-license-golang`. The Google patent grant is a
 permissive patent clause, not a restrictive license, so it must not block otherwise-compliant Go
 dependencies.
+
+`Elastic-2.0` is a source-available license, not a permissive open-source license. Before adopting
+an `Elastic-2.0` dependency, verify that the intended use complies with its restrictions on managed
+services, license-key functionality, and license or copyright notices. Inclusion in the global
+allow-list does not establish compliance or waive those obligations.
 
 #### Package-Scoped License Exemptions
 
