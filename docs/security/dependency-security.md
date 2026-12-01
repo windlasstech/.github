@@ -296,10 +296,10 @@ as `golang.org/x/sys` and `golang.org/x/term` are licensed
 permissive patent clause, not a restrictive license, so it must not block otherwise-compliant Go
 dependencies.
 
-`Elastic-2.0` is a source-available license, not a permissive open-source license. Before merging an
-`Elastic-2.0` dependency, repository maintainers must document the intended-use review in the pull
-request, covering managed-service use, license-key functionality, and license or copyright notices.
-The global allow-list entry does not by itself establish compliance or waive those obligations.
+`Elastic-2.0` is a source-available license, not a permissive open-source license. Before adopting
+an `Elastic-2.0` dependency, verify that the intended use complies with its restrictions on managed
+services, license-key functionality, and license or copyright notices. Inclusion in the global
+allow-list does not establish compliance or waive those obligations.
 
 #### Package-Scoped License Exemptions
 
