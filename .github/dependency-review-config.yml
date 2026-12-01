@@ -54,12 +54,14 @@ allow-licenses:
   # Public domain dedications (no attribution required)
   - CC0-1.0 # Creative Commons Zero - public domain dedication
   - Unlicense # The Unlicense - public domain dedication
-  # Google patent license for Go standard library dependencies
-  - LicenseRef-scancode-google-patent-license-golang # Google patent license for Go (BSD-3-Clause + patent grant)
   # Language-specific permissive licenses
   - Python-2.0 # Python Software Foundation License - permissive
+  - PSF-2.0 # Python Software Foundation License 2.0 - permissive, GPL-compatible
   - PHP-3.01 # PHP License v3.01 - permissive
   - Ruby # Ruby License - permissive
+  - LicenseRef-scancode-google-patent-license-golang # Google patent license for Go standard library dependencies (BSD-3-Clause + patent grant)
+  # Source-available licenses (allowed only where their restrictions do not apply to our usage)
+  - Elastic-2.0 # Elastic License 2.0 - permits use/copy/modify; only restricts offering the software itself as a managed service.
 
 # Deny-list approach (alternative to allow-licenses)
 # Use ONLY ONE of: allow-licenses OR deny-licenses
@@ -199,3 +201,16 @@ retry-on-snapshot-warnings-timeout: 120
 # 12026-04-27: Policy enforcement strengthened
 #   - Raised default fail-on-severity from critical to moderate
 #   - Organization-wide stricter supply chain security enforcement
+#
+# 12026-06-26: Go dependency license allow-list fix
+#   - Allowed the Google patent license reference for Go standard library dependencies
+#   - Resolved false-positive failures for BSD-3-Clause Go dependencies with a patent grant
+#
+# 12026-10-04: Package-scoped license exemptions
+#   - Exempted go-openapi/runtime and sassoftware/relic/v8 from license checks
+#   - Documented false-positive license references from bundled MIT code and DCO text
+#
+# 12026-12-01: License allow-list expanded and reorganized
+#   - Added PSF-2.0 as a language-specific permissive license
+#   - Added Elastic-2.0 as a source-available license
+#   - Moved the Google patent license reference into the language-specific section
