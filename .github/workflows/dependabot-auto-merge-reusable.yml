@@ -22,6 +22,21 @@ on:
           Newline-separated exact repository-relative dependency manifest and lockfile paths.
         required: true
         type: string
+      egress-policy:
+        description:
+          "StepSecurity harden-runner egress policy (audit or block). Audit is the minimum permitted
+          floor; block can fail the job if required endpoints are missing from allowed-endpoints.
+          Establish a baseline with audit first."
+        required: false
+        type: string
+        default: "audit"
+      allowed-endpoints:
+        description:
+          "Allowed outbound endpoints for harden-runner, one per line (e.g., api.github.com:443).
+          Only takes effect when egress-policy is block."
+        required: false
+        type: string
+        default: ""
     secrets:
       DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY:
         required: true
@@ -50,9 +65,8 @@ jobs:
       - name: Harden the runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
-          egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443 github.com:443
+          egress-policy: ${{ inputs.egress-policy }}
+          allowed-endpoints: ${{ inputs.allowed-endpoints }}
 
       # Alert lookup requires an App with Dependabot alerts read access. Missing
       # credentials fail the job before approval or merge.
