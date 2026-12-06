@@ -39,6 +39,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 │       ├── autofix.yml                     # bun fmt via autofix.ci
 │       ├── dependency-review.yml           # Caller -> dependency-review-reusable.yml
 │       ├── dependency-review-reusable.yml  # Reusable dep vulnerability/license check
+│       ├── dependabot-auto-merge-reusable.yml # Reusable gated minor/patch dependency auto-merge
 │       ├── scorecard.yml                   # Caller -> scorecard-reusable.yml
 │       ├── scorecard-reusable.yml          # Reusable OpenSSF Scorecard analysis
 │       ├── osv-scanner-pr-reusable.yml     # Reusable OSV PR diff scan
@@ -53,32 +54,33 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 
 ## WHERE TO LOOK
 
-| Need                             | Location                                            |
-| :------------------------------- | :-------------------------------------------------- |
-| Edit org-wide Code of Conduct    | `CODE_OF_CONDUCT.md`                                |
-| Add translation                  | `docs/CODE_OF_CONDUCT.{lang}.md` + README table row |
-| Edit org profile page            | `profile/README.md`                                 |
-| Edit PR template                 | `.github/PULL_REQUEST_TEMPLATE.md`                  |
-| Change code ownership            | `.github/CODEOWNERS`                                |
-| Modify lint CI                   | `.github/workflows/lint.yml`                        |
-| Modify formatting automation     | `.github/workflows/autofix.yml`                     |
-| Change lint rules                | `.markdownlint-cli2.jsonc`                          |
-| Change format rules              | `bunfig.toml` (`[fmt]`)                             |
-| Change install security scan     | `bunfig.toml` (`[install.security]`)                |
-| Modify pre-commit hooks          | `lefthook.yml`                                      |
-| Modify dependency automation     | `.github/dependabot.yml`                            |
-| Change dependency review caller  | `.github/workflows/dependency-review.yml`           |
-| Change dependency review logic   | `.github/workflows/dependency-review-reusable.yml`  |
-| Change dependency review policy  | `.github/dependency-review-config.yml`              |
-| Change scorecard caller          | `.github/workflows/scorecard.yml`                   |
-| Change scorecard logic           | `.github/workflows/scorecard-reusable.yml`          |
-| Edit artifact attestation policy | `docs/security/artifact-attestations.md`            |
-| Edit dependency security         | `docs/security/dependency-security.md`              |
-| Edit SLSA compliance             | `docs/security/slsa-compliance-framework.md`        |
-| Edit CI hardening                | `docs/security/workflow-hardening.md`               |
-| Modify OSV PR scan               | `.github/workflows/osv-scanner-pr-reusable.yml`     |
-| Modify OSV full scan             | `.github/workflows/osv-scanner-full-reusable.yml`   |
-| Modify OSV smoke test            | `.github/workflows/osv-scanner-smoke.yml`           |
+| Need                             | Location                                               |
+| :------------------------------- | :----------------------------------------------------- |
+| Edit org-wide Code of Conduct    | `CODE_OF_CONDUCT.md`                                   |
+| Add translation                  | `docs/CODE_OF_CONDUCT.{lang}.md` + README table row    |
+| Edit org profile page            | `profile/README.md`                                    |
+| Edit PR template                 | `.github/PULL_REQUEST_TEMPLATE.md`                     |
+| Change code ownership            | `.github/CODEOWNERS`                                   |
+| Modify lint CI                   | `.github/workflows/lint.yml`                           |
+| Modify formatting automation     | `.github/workflows/autofix.yml`                        |
+| Change lint rules                | `.markdownlint-cli2.jsonc`                             |
+| Change format rules              | `bunfig.toml` (`[fmt]`)                                |
+| Change install security scan     | `bunfig.toml` (`[install.security]`)                   |
+| Modify pre-commit hooks          | `lefthook.yml`                                         |
+| Modify dependency automation     | `.github/dependabot.yml`                               |
+| Change dependency review caller  | `.github/workflows/dependency-review.yml`              |
+| Change dependency review logic   | `.github/workflows/dependency-review-reusable.yml`     |
+| Change Dependabot auto-merge     | `.github/workflows/dependabot-auto-merge-reusable.yml` |
+| Change dependency review policy  | `.github/dependency-review-config.yml`                 |
+| Change scorecard caller          | `.github/workflows/scorecard.yml`                      |
+| Change scorecard logic           | `.github/workflows/scorecard-reusable.yml`             |
+| Edit artifact attestation policy | `docs/security/artifact-attestations.md`               |
+| Edit dependency security         | `docs/security/dependency-security.md`                 |
+| Edit SLSA compliance             | `docs/security/slsa-compliance-framework.md`           |
+| Edit CI hardening                | `docs/security/workflow-hardening.md`                  |
+| Modify OSV PR scan               | `.github/workflows/osv-scanner-pr-reusable.yml`        |
+| Modify OSV full scan             | `.github/workflows/osv-scanner-full-reusable.yml`      |
+| Modify OSV smoke test            | `.github/workflows/osv-scanner-smoke.yml`              |
 
 ## CONVENTIONS
 
@@ -145,6 +147,11 @@ parentheses or a comma-heavy list.
 - **Caller/reusable split**: Event-triggered callers (`dependency-review.yml`, `scorecard.yml`)
   invoke `*-reusable.yml` definitions via `workflow_call`. Edit logic in the reusable file, triggers
   in the caller.
+- **Dependabot auto-merge reusable**: `dependabot-auto-merge-reusable.yml` accepts per-repo
+  exclusion prefixes and exact dependency-file paths. It never executes PR code, excludes
+  alert-associated security updates, and fails closed on unavailable metadata. Consumers enable
+  auto-merge and required checks locally and pair `allowed-dependency-files` with ownerless
+  CODEOWNERS exceptions; workflow files must not be eligible dependency paths.
 - **SHA pinning**: All third-party actions are pinned to full-length SHAs. Local reusable `uses:`
   paths (e.g. `./.github/workflows/...`) are resolved at the caller's commit, so they are
   structurally immutable and exempt.
