@@ -271,7 +271,7 @@ checks and reviews.
 
 | Input                          | Required | Default | Description                                                    |
 | :----------------------------- | :------: | :------ | :------------------------------------------------------------- |
-| `automation-app-id`            |   Yes    | (none)  | Numeric App ID used for Dependabot alert lookup                |
+| `automation-client-id`         |   Yes    | (none)  | GitHub App Client ID used for Dependabot alert lookup          |
 | `target-branch`                |    No    | `main`  | Base branch eligible for automation                            |
 | `excluded-dependency-prefixes` |    No    | (empty) | Newline-separated dependency prefixes requiring manual review  |
 | `allowed-dependency-files`     |   Yes    | (none)  | Newline-separated exact dependency manifest and lockfile paths |
@@ -295,7 +295,7 @@ jobs:
       pull-requests: write
     uses: windlasstech/.github/.github/workflows/dependabot-auto-merge-reusable.yml@main
     with:
-      automation-app-id: ${{ vars.DEPENDABOT_AUTOMATION_APP_ID }}
+      automation-client-id: ${{ vars.DEPENDABOT_AUTOMATION_APP_CLIENT_ID }}
       excluded-dependency-prefixes: |
         github.com/sigstore/
         github.com/in-toto/
