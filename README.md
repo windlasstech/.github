@@ -269,12 +269,18 @@ checks and reviews.
 
 #### Available Inputs
 
-| Input                          | Required | Default | Description                                                    |
-| :----------------------------- | :------: | :------ | :------------------------------------------------------------- |
-| `automation-client-id`         |   Yes    | (none)  | GitHub App Client ID used for Dependabot alert lookup          |
-| `target-branch`                |    No    | `main`  | Base branch eligible for automation                            |
-| `excluded-dependency-prefixes` |    No    | (empty) | Newline-separated dependency prefixes requiring manual review  |
-| `allowed-dependency-files`     |   Yes    | (none)  | Newline-separated exact dependency manifest and lockfile paths |
+| Input                          | Required | Default | Description                                                                     |
+| :----------------------------- | :------: | :------ | :------------------------------------------------------------------------------ |
+| `automation-client-id`         |   Yes    | (none)  | GitHub App Client ID used for Dependabot alert lookup                           |
+| `target-branch`                |    No    | `main`  | Base branch eligible for automation                                             |
+| `excluded-dependency-prefixes` |    No    | (empty) | Newline-separated dependency prefixes requiring manual review                   |
+| `allowed-dependency-files`     |   Yes    | (none)  | Newline-separated exact dependency manifest and lockfile paths                  |
+| `egress-policy`                |    No    | `audit` | Harden Runner egress policy; `block` requires `allowed-endpoints`               |
+| `allowed-endpoints`            |    No    | (empty) | Allowed outbound endpoints, one per line; only used with `egress-policy: block` |
+
+The default `audit` policy is the minimum Harden Runner floor. Callers may opt into `block` after
+baselining outbound destinations by setting `egress-policy: block` and providing an explicit
+`allowed-endpoints` list.
 
 The caller must pass `DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY` as a secret. Use an App with only
 Contents, Pull requests, and Dependabot alerts read access, installed only on the intended
@@ -296,6 +302,7 @@ jobs:
     uses: windlasstech/.github/.github/workflows/dependabot-auto-merge-reusable.yml@main
     with:
       automation-client-id: ${{ vars.DEPENDABOT_AUTOMATION_APP_CLIENT_ID }}
+      egress-policy: audit
       excluded-dependency-prefixes: |
         github.com/sigstore/
         github.com/in-toto/
