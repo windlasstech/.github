@@ -3,8 +3,8 @@ name: Dependabot auto-merge (reusable)
 on:
   workflow_call:
     inputs:
-      automation-app-id:
-        description: Numeric App ID used for read-only Dependabot alert lookup.
+      automation-client-id:
+        description: GitHub App Client ID used for read-only Dependabot alert lookup.
         required: true
         type: string
       target-branch:
@@ -60,7 +60,7 @@ jobs:
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ inputs.automation-app-id }}
+          client-id: ${{ inputs.automation-client-id }}
           private-key: ${{ secrets.DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
