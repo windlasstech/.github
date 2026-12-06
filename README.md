@@ -47,15 +47,16 @@ The Code of Conduct is available in multiple languages:
 
 ### CI/CD Workflows
 
-| Workflow          | File                                                                                                     | Purpose                                                                | Reusable |
-| ----------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | :------: |
-| Lint              | [`.github/workflows/lint.yml`](./.github/workflows/lint.yml)                                             | Blocking Markdown and workflow linting checks                          |    No    |
-| autofix.ci        | [`.github/workflows/autofix.yml`](./.github/workflows/autofix.yml)                                       | Applies `bun fmt` fixes automatically via autofix.ci                   |    No    |
-| Dependency Review | [`.github/workflows/dependency-review-reusable.yml`](./.github/workflows/dependency-review-reusable.yml) | Reusable workflow for PR dependency vulnerability and license checks   |   Yes    |
-| Scorecard         | [`.github/workflows/scorecard-reusable.yml`](./.github/workflows/scorecard-reusable.yml)                 | Reusable workflow for OpenSSF Scorecard supply-chain security analysis |   Yes    |
-| OSV Scanner PR    | [`.github/workflows/osv-scanner-pr-reusable.yml`](./.github/workflows/osv-scanner-pr-reusable.yml)       | Reusable workflow for PR diff vulnerability scans                      |   Yes    |
-| OSV Scanner Full  | [`.github/workflows/osv-scanner-full-reusable.yml`](./.github/workflows/osv-scanner-full-reusable.yml)   | Reusable workflow for full repository vulnerability scans              |   Yes    |
-| OSV Scanner Smoke | [`.github/workflows/osv-scanner-smoke.yml`](./.github/workflows/osv-scanner-smoke.yml)                   | Validates the reusable OSV workflows; reference consumer example       |    No    |
+| Workflow              | File                                                                                                             | Purpose                                                                   | Reusable |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | :------: |
+| Lint                  | [`.github/workflows/lint.yml`](./.github/workflows/lint.yml)                                                     | Blocking Markdown and workflow linting checks                             |    No    |
+| autofix.ci            | [`.github/workflows/autofix.yml`](./.github/workflows/autofix.yml)                                               | Applies `bun fmt` fixes automatically via autofix.ci                      |    No    |
+| Dependency Review     | [`.github/workflows/dependency-review-reusable.yml`](./.github/workflows/dependency-review-reusable.yml)         | Reusable workflow for PR dependency vulnerability and license checks      |   Yes    |
+| Dependabot Auto-merge | [`.github/workflows/dependabot-auto-merge-reusable.yml`](./.github/workflows/dependabot-auto-merge-reusable.yml) | Reusable gated approval and deferred merge for dependency version updates |   Yes    |
+| Scorecard             | [`.github/workflows/scorecard-reusable.yml`](./.github/workflows/scorecard-reusable.yml)                         | Reusable workflow for OpenSSF Scorecard supply-chain security analysis    |   Yes    |
+| OSV Scanner PR        | [`.github/workflows/osv-scanner-pr-reusable.yml`](./.github/workflows/osv-scanner-pr-reusable.yml)               | Reusable workflow for PR diff vulnerability scans                         |   Yes    |
+| OSV Scanner Full      | [`.github/workflows/osv-scanner-full-reusable.yml`](./.github/workflows/osv-scanner-full-reusable.yml)           | Reusable workflow for full repository vulnerability scans                 |   Yes    |
+| OSV Scanner Smoke     | [`.github/workflows/osv-scanner-smoke.yml`](./.github/workflows/osv-scanner-smoke.yml)                           | Validates the reusable OSV workflows; reference consumer example          |    No    |
 
 ## How Organization-Wide Files Work
 
@@ -88,15 +89,16 @@ repositories can call these workflows with a single `uses:` line.
 
 ### Which Workflows Are Reusable
 
-| Workflow          | Reusable | Reason                                                       |
-| :---------------- | :------: | :----------------------------------------------------------- |
-| OSV Scanner PR    |   Yes    | Standard scan behavior across all repositories               |
-| OSV Scanner Full  |   Yes    | Standard full repository scan behavior                       |
-| Dependency Review |   Yes    | Centralized policy with per-repo overrides                   |
-| Scorecard         |   Yes    | Standardized supply-chain security analysis                  |
-| Lint              |    No    | Tightly coupled to this repo's Bun/markdownlint setup        |
-| autofix.ci        |    No    | Repository-specific formatting automation                    |
-| OSV Scanner Smoke |    No    | Repository-specific validation of the reusable OSV workflows |
+| Workflow              | Reusable | Reason                                                        |
+| :-------------------- | :------: | :------------------------------------------------------------ |
+| OSV Scanner PR        |   Yes    | Standard scan behavior across all repositories                |
+| OSV Scanner Full      |   Yes    | Standard full repository scan behavior                        |
+| Dependency Review     |   Yes    | Centralized policy with per-repo overrides                    |
+| Dependabot Auto-merge |   Yes    | Gated minor/patch dependency updates with per-repo exclusions |
+| Scorecard             |   Yes    | Standardized supply-chain security analysis                   |
+| Lint                  |    No    | Tightly coupled to this repo's Bun/markdownlint setup         |
+| autofix.ci            |    No    | Repository-specific formatting automation                     |
+| OSV Scanner Smoke     |    No    | Repository-specific validation of the reusable OSV workflows  |
 
 ### OSV Scanner Reusable Workflow
 
@@ -256,6 +258,75 @@ policies for dependency vulnerability and license checking.
 **Repository-specific overrides:** Individual repositories can override the centralized policy by
 passing different values to the reusable workflow inputs (e.g., `fail-on-severity: high` for
 stricter or `warn-only: true` for observation mode).
+
+### Dependabot Auto-merge Reusable Workflow
+
+Automatically approves and enables deferred squash merge for eligible Dependabot minor and patch
+version updates. Alert-associated security updates, excluded dependency prefixes, unavailable
+metadata, and changes outside the declared dependency files remain manual. The workflow does not
+check out or execute pull-request code, and merge still waits for the consumer repository's required
+checks and reviews.
+
+#### Available Inputs
+
+| Input                          | Required | Default | Description                                                    |
+| :----------------------------- | :------: | :------ | :------------------------------------------------------------- |
+| `automation-app-id`            |   Yes    | (none)  | Numeric App ID used for Dependabot alert lookup                |
+| `target-branch`                |    No    | `main`  | Base branch eligible for automation                            |
+| `excluded-dependency-prefixes` |    No    | (empty) | Newline-separated dependency prefixes requiring manual review  |
+| `allowed-dependency-files`     |   Yes    | (none)  | Newline-separated exact dependency manifest and lockfile paths |
+
+The caller must pass `DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY` as a secret. Use an App with only
+Contents, Pull requests, and Dependabot alerts read access, installed only on the intended
+repositories. Store its private key as a Dependabot secret available to the caller repository.
+
+#### Consumer Usage
+
+```yaml
+name: Dependabot auto-merge
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions: {}
+jobs:
+  review:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: windlasstech/.github/.github/workflows/dependabot-auto-merge-reusable.yml@main
+    with:
+      automation-app-id: ${{ vars.DEPENDABOT_AUTOMATION_APP_ID }}
+      excluded-dependency-prefixes: |
+        github.com/sigstore/
+        github.com/in-toto/
+      allowed-dependency-files: |
+        go.mod
+        go.sum
+        package.json
+        pnpm-lock.yaml
+    secrets:
+      DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY }}
+```
+
+Enable GitHub auto-merge in the consumer repository, make the intended CI checks required, and
+enable **Allow GitHub Actions to create and approve pull requests** in the repository's Actions
+settings. Add a CODEOWNERS rule assigning every path to a human owner, followed by ownerless entries
+for exactly the dependency files listed in `allowed-dependency-files`. Anchor ownerless entries with
+a leading `/` so nested manifests do not lose code-owner review:
+
+```text
+* @your-org-owner
+
+/go.mod
+/go.sum
+/package.json
+/pnpm-lock.yaml
+```
+
+Workflow files must not be listed as allowed dependency files. The reusable workflow unconditionally
+refuses approval and merge for any pull request that changes a workflow file. This refusal does not
+prevent a pull-request-modified caller definition from running; required code-owner review remains
+the gate for accepting such workflow changes.
 
 ### Scorecard Reusable Workflow
 
