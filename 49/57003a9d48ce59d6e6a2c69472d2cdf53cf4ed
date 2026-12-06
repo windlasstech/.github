@@ -1,0 +1,39 @@
+AGENTS.md
+  s_df9751ab9852ed::t_2643ff479bac03 150-154
+  s_df9751ab9852ed::t_3f121a21045ebe 42
+  s_df9751ab9852ed::t_56911cfc07208d 73
+  s_98627fe282aa5c::t_8e33b252a4e3da 57-72,74-83
+.github/workflows/dependabot-auto-merge-reusable.yml
+  s_df9751ab9852ed::t_d9e3e18a2dd1aa 1-43,46-150,152-154,158-163
+  s_df9751ab9852ed::t_857801360e6378 151,155-157
+  s_df9751ab9852ed::t_ec6fd35e7e7f64 44-45
+README.md
+  s_df9751ab9852ed::t_b09454c9740d88 262-272,274-316
+  s_df9751ab9852ed::t_80d3266a5c4f3e 97
+  s_df9751ab9852ed::t_47cc70eb94882d 55
+  s_98627fe282aa5c::t_7416814aea54c3 50-54,56-59,92-96,98-101,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4957003a9d48ce59d6e6a2c69472d2cdf53cf4ed",
+  "prompts": {},
+  "sessions": {
+    "s_98627fe282aa5c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_db5065094ffeSYHlbVaQ9IPBBX",
+        "model": "k3"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_df9751ab9852ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_db5065094ffeSYHlbVaQ9IPBBX",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
