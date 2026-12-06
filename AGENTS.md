@@ -150,8 +150,9 @@ parentheses or a comma-heavy list.
 - **Dependabot auto-merge reusable**: `dependabot-auto-merge-reusable.yml` accepts per-repo
   exclusion prefixes and exact dependency-file paths. It never executes PR code, excludes
   alert-associated security updates, and fails closed on unavailable metadata. Consumers enable
-  auto-merge and required checks locally and pair `allowed-dependency-files` with ownerless
-  CODEOWNERS exceptions; workflow files must not be eligible dependency paths.
+  auto-merge, Actions-based pull-request approval, and required checks locally and pair
+  `allowed-dependency-files` with root-anchored ownerless CODEOWNERS exceptions; workflow files must
+  not be eligible dependency paths and are unconditionally refused approval and merge.
 - **SHA pinning**: All third-party actions are pinned to full-length SHAs. Local reusable `uses:`
   paths (e.g. `./.github/workflows/...`) are resolved at the caller's commit, so they are
   structurally immutable and exempt.

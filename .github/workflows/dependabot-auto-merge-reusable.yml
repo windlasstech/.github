@@ -115,6 +115,8 @@ jobs:
             [[ -z "$package" ]] && continue
             package_count=$((package_count + 1))
             while IFS= read -r prefix; do
+              prefix="${prefix#"${prefix%%[![:space:]]*}"}"
+              prefix="${prefix%"${prefix##*[![:space:]]}"}"
               [[ -z "$prefix" ]] && continue
               if [[ "$package" == "$prefix"* ]]; then
                 echo "Excluded dependency: $package"
@@ -133,8 +135,14 @@ jobs:
           fi
           while IFS= read -r path; do
             [[ -z "$path" ]] && continue
+            if [[ "$path" == .github/workflows/* ]]; then
+              echo "Workflow changes always require manual review: $path"
+              exit 0
+            fi
             allowed_path=false
             while IFS= read -r allowed; do
+              allowed="${allowed#"${allowed%%[![:space:]]*}"}"
+              allowed="${allowed%"${allowed##*[![:space:]]}"}"
               [[ -z "$allowed" ]] && continue
               if [[ "$path" == "$allowed" ]]; then
                 allowed_path=true

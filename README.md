@@ -308,11 +308,25 @@ jobs:
       DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.DEPENDABOT_AUTOMATION_APP_PRIVATE_KEY }}
 ```
 
-Enable GitHub auto-merge in the consumer repository and make the intended CI checks required. Add a
-CODEOWNERS rule assigning every path to a human owner, followed by ownerless entries for exactly the
-dependency files listed in `allowed-dependency-files`. Workflow-file changes should not be listed as
-allowed dependency files; keeping them ineligible also prevents a pull-request-modified workflow
-definition from running with this job's write token.
+Enable GitHub auto-merge in the consumer repository, make the intended CI checks required, and
+enable **Allow GitHub Actions to create and approve pull requests** in the repository's Actions
+settings. Add a CODEOWNERS rule assigning every path to a human owner, followed by ownerless entries
+for exactly the dependency files listed in `allowed-dependency-files`. Anchor ownerless entries with
+a leading `/` so nested manifests do not lose code-owner review:
+
+```text
+* @your-org-owner
+
+/go.mod
+/go.sum
+/package.json
+/pnpm-lock.yaml
+```
+
+Workflow files must not be listed as allowed dependency files. The reusable workflow unconditionally
+refuses approval and merge for any pull request that changes a workflow file. This refusal does not
+prevent a pull-request-modified caller definition from running; required code-owner review remains
+the gate for accepting such workflow changes.
 
 ### Scorecard Reusable Workflow
 

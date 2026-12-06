@@ -42,9 +42,10 @@ Dependency security uses layered controls so each tool covers a different point 
 
 Repositories adopting gated automatic merging of routine Dependabot version updates can use the
 [Dependabot auto-merge reusable workflow](../../README.md#dependabot-auto-merge-reusable-workflow).
-It accepts only declared minor/patch dependency-file changes, excludes trust-base dependencies and
-alert-associated security updates, and retains required checks and human code-owner review for all
-other paths. This automation does not change the immediate-review requirement for security updates.
+It accepts only declared minor/patch dependency-file changes, excludes packages matched by the
+consumer's `excluded-dependency-prefixes` (for example, trust-base packages) and alert-associated
+security updates, and retains required checks and human code-owner review for all other paths. This
+automation does not change the immediate-review requirement for security updates.
 
 ### Dependabot Cooldown Configuration
 
