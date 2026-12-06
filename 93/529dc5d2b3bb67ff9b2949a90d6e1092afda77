@@ -1,0 +1,23 @@
+README.md
+  s_df9751ab9852ed::t_8bf5a5ec49ef26 298
+  s_df9751ab9852ed::t_dbed822d1519e7 274
+.github/workflows/dependabot-auto-merge-reusable.yml
+  s_df9751ab9852ed::t_4521bf280391e5 63
+  s_df9751ab9852ed::t_93c657ddb8a08f 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93529dc5d2b3bb67ff9b2949a90d6e1092afda77",
+  "prompts": {},
+  "sessions": {
+    "s_df9751ab9852ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_db5065094ffeSYHlbVaQ9IPBBX",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
