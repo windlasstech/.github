@@ -11,13 +11,14 @@ enable security auditing.
 
 Dependency security uses layered controls so each tool covers a different point in the lifecycle:
 
-| Control               | Timing                       | Scope                        | Primary outcome                              |
-| :-------------------- | :--------------------------- | :--------------------------- | :------------------------------------------- |
-| **Lockfiles**         | During development and build | Resolved dependency graph    | Reproducible builds and reviewable diffs     |
-| **Dependabot**        | Continuous and scheduled     | Existing dependency versions | Update PRs for vulnerable or stale packages  |
-| **Cooldowns**         | Before version update PRs    | Newly published versions     | Time for malicious releases to be detected   |
-| **Dependency Review** | Pull request                 | Newly changed dependencies   | Blocks vulnerable or non-compliant additions |
-| **OSV Scanner**       | Pull request and schedule    | Full dependency tree         | Finds known vulnerabilities across projects  |
+| Control               | Timing                          | Scope                                         | Primary outcome                                           |
+| :-------------------- | :------------------------------ | :-------------------------------------------- | :-------------------------------------------------------- |
+| **Lockfiles**         | During development and build    | Resolved dependency graph                     | Reproducible builds and reviewable diffs                  |
+| **Secure Registry**   | Package resolution and download | Supported requests routed through the service | Enforces registry policies and records policy evaluations |
+| **Dependabot**        | Continuous and scheduled        | Existing dependency versions                  | Update PRs for vulnerable or stale packages               |
+| **Cooldowns**         | Before version update PRs       | Newly published versions                      | Time for malicious releases to be detected                |
+| **Dependency Review** | Pull request                    | Newly changed dependencies                    | Blocks vulnerable or non-compliant additions              |
+| **OSV Scanner**       | Pull request and schedule       | Full dependency tree                          | Finds known vulnerabilities across projects               |
 
 ## Lockfile Requirements
 
@@ -183,7 +184,8 @@ disable a gate globally to land a hotfix.
 pip, Cargo, Go modules, Maven/Gradle, NuGet, and Composer have no native release-age gate (Python
 repositories using uv are covered by the gate above). For repositories in those ecosystems,
 compensate with the Dependabot cooldown above plus lockfile diff review, Dependency Review and OSV
-Scanner gates, and — where available — a proxy registry that delays mirroring new releases.
+Scanner gates, and the organization-managed [Secure Registry](#secure-registry) where supported. The
+registry control is additive and does not replace any of these controls.
 
 ### Additional Supply Chain Defenses
 
@@ -193,6 +195,150 @@ Combine cooldowns with:
 - **`cargo-vet`**: Establish trust relationships for dependencies
 - **Dependency review workflows**: Require human review for new dependencies
 - **Lockfile verification**: Always review `Cargo.lock`/`package-lock.json` diffs in PRs
+
+## Secure Registry
+
+Windlass manages StepSecurity Secure Registry policies centrally in the StepSecurity dashboard.
+Organization security owners manage per-ecosystem controls, cooldown periods, exemptions, block
+lists, and registry-specific settings. Control availability differs by ecosystem; consult the
+current official policy documentation before assuming that a control applies to a particular
+registry.
+
+The organization baseline is to route supported package resolution and downloads through Secure
+Registry. A saved dashboard policy is not sufficient: Secure Registry evaluates only requests that
+reach the service.
+
+### Policy Scope and Exceptions
+
+Depending on ecosystem availability, Secure Registry controls include Cooldown Period, Compromised
+Packages, Custom Block List, Released Tags Only for Go, and Typosquatting Protection. Registry
+Settings separately control behavior such as download URL rewriting and client-facing block
+messages.
+
+These controls operate independently:
+
+- A cooldown exemption bypasses only the cooldown check. Compromised-package checks, custom block
+  lists, typosquatting protection, and other enabled controls still apply.
+- Prefer exact-version cooldown exemptions for urgent fixes over package-wide exemptions. An
+  automatic security-fix exemption likewise applies only to the registry cooldown.
+- A registry cooldown exemption does not waive a package manager's install-time release-age gate,
+  lockfile review, Dependency Review, testing, or other repository requirements.
+- Go Released Tags Only can reject commit hashes, branch names, and pseudo-versions. Roll out this
+  restriction carefully because dependencies without published release tags can break builds.
+- Typosquatting whitelist entries exempt exact package names from that check only.
+
+Secure Registry cooldowns supplement the Dependabot cooldowns and install-time release-age gates
+above. They do not replace or relax the organization baseline.
+
+### Repository Integration Responsibilities
+
+Organization-level dashboard policies and the GitHub Organization secret `STEPSECURITY_REGISTRY_KEY`
+for the shared Secure Registry API key are already provisioned. One common API key serves every
+Secure Registry-supported ecosystem. Repository maintainers must complete the repository/client
+integration for every supported ecosystem in use; they do not need to configure dashboard policies
+or create repository-level Secure Registry API-key secrets:
+
+All supported ecosystems can use the same CI/CD authentication and source-attribution pattern.
+Official npm CI examples illustrate this shared pattern rather than an npm-only limitation.
+Package-manager registry configuration remains ecosystem-specific.
+
+1. Follow the ecosystem-specific
+   [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+   for human-readable instructions. AI agents should use the
+   [agent-instruction Markdown version](https://docs.stepsecurity.io/packages/secure-registry/setup-guide.md?displayAgentInstructions=true&markdownSource=page-action).
+   Do not reuse one ecosystem's configuration for another.
+2. Choose the applicable integration path:
+   - For an artifact repository manager, configure its remote repository to use Secure Registry as
+     the upstream and preserve the existing client configuration where supported.
+   - For direct integration, configure the package manager with the registry URL, tenant username,
+     and shared API key described in the Setup Guide. For manual GitHub Actions jobs in any
+     supported ecosystem that require an API key, use the existing organization secret as described
+     below and follow the Actions examples in
+     [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions) instead of
+     copying a key from the dashboard.
+3. Never commit the raw API key. For manual GitHub Actions integrations in any supported ecosystem,
+   use the existing `STEPSECURITY_REGISTRY_KEY` organization secret; do not create repository-level
+   replacements or store the key in repository variables. The organization secret's repository
+   access policy determines availability. If a repository cannot access it, ask organization
+   security owners to grant access rather than registering another secret. Organization security
+   owners manage primary and secondary key issuance and rotation. For developer machines, artifact
+   repository managers, and non-GitHub clients, use an environment variable or protected credential
+   store as described in the Setup Guide.
+4. Where egress filtering is used, allow `registry.stepsecurity.io` for clients or artifact
+   repository managers that connect directly to Secure Registry. Allow Terraform archive hosts
+   separately as described below.
+5. Configure source attribution where practical. Developer-machine and GitHub Actions identifiers
+   allow Policy Evaluations, Inventory, and Statistics to associate requests with a device or
+   workflow run. Attribution is optional for client operation; without it, requests still work but
+   have no configured source identifier.
+
+### Ecosystem-Specific Routing Requirements
+
+For cross-ecosystem GitHub Actions integration, configuration examples, and Harden Runner
+requirements, see
+[Workflow Hardening: Secure Registry in GitHub Actions](./workflow-hardening.md#secure-registry-in-github-actions).
+
+#### npm
+
+Keep Tarball URL Rewriting enabled in the organization registry settings. Without it, absolute
+tarball URLs in npm metadata can send the actual download directly to the public npm registry,
+bypassing Secure Registry and its Policy Evaluations. Verify download entries, not just metadata
+requests.
+
+#### Packagist (PHP)
+
+- Keep Dist URL Rewriting enabled so dist archives pass through Secure Registry.
+- Direct integrations must disable the default `packagist.org` repository as described in the Setup
+  Guide so those packages cannot bypass the configured repository.
+- Existing `composer.lock` files can retain original download hosts. After enabling Dist URL
+  Rewriting, run `composer update` once within the existing constraints, review every version and
+  URL change, and commit the reviewed lockfile. `composer update mirrors` does not perform this
+  conversion.
+- Secure Registry covers packages from `packagist.org`. Custom VCS repositories, forks, WordPress
+  Packagist, Drupal repositories, and other separately declared sources do not pass through it
+  unless the official documentation explicitly says otherwise.
+
+#### Go
+
+Leave `GOSUMDB` at its default and never set `GOSUMDB=off`. By default, the Go command verifies
+modules directly against `sum.golang.org`, so verification stays intact and build runners must be
+able to reach that host when checksum proxying is disabled. The optional **Proxy Checksum Database**
+setting controls whether checksum-database traffic is routed through Secure Registry; it does not
+enable or disable checksum verification. Leave this setting off unless build runners cannot reach
+`sum.golang.org`; enable it for runners that cannot reach that host.
+
+#### Terraform
+
+- The Setup Guide currently labels Terraform support Beta and documents Terraform CLI with
+  `registry.terraform.io`. OpenTofu, direct git modules, and modules from other registry hosts are
+  outside that integration.
+- Keep normal module and provider source addresses in Terraform configuration; configure the CLI
+  service endpoints and credentials instead.
+- Approved provider and module archives can download directly from their usual hosts, such as
+  GitHub. Egress allow-lists must include those archive hosts in addition to
+  `registry.stepsecurity.io`.
+- In CI, use the documented CLI configuration and the `TF_TOKEN_registry_terraform_io`
+  environment-variable path rather than writing the raw API key into workflow files.
+
+### Verification and Audit
+
+After initial onboarding and every subsequent routing change:
+
+1. Resolve package metadata and perform an actual package download or installation.
+2. Open Policy Evaluations and filter by the expected ecosystem, package, and source.
+3. Confirm that both metadata and applicable download requests appear and that their outcomes match
+   the intended policy:
+   - **Allowed**: no enabled blocking control matched.
+   - **Modified**: a control changed the response, such as removing cooldown versions from metadata.
+   - **Blocked**: a control prevented the requested package or version from being delivered.
+   - **Skipped**: shown per control when that control was disabled or unavailable and was not
+     evaluated.
+4. Expand modified or blocked entries to confirm the applied control and reason.
+5. Treat missing download entries, an unexpected source, or an unexpected outcome as failed
+   integration verification. Do not assume that a configured registry URL alone proves enforcement.
+
+Policy Evaluations provide registry-request evidence. They do not replace lockfile review,
+Dependency Review, OSV Scanner, release provenance, SBOM attestations, or artifact verification.
 
 ## Dependency Review
 
@@ -434,6 +580,12 @@ The `.github` repository dogfoods both reusable workflows in its
 working reference consumer when wiring the PR diff scan and full scan into your own repository.
 
 ## References
+
+### StepSecurity Secure Registry
+
+- [Secure Registry Policy](https://docs.stepsecurity.io/packages/secure-registry/policy)
+- [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+- [Secure Registry Policy Evaluations](https://docs.stepsecurity.io/packages/secure-registry/policy-evaluations)
 
 ### Dependency Review
 

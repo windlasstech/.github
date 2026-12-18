@@ -142,6 +142,124 @@ ship Harden Runner built in, with `egress-policy: audit` as the non-removable fl
 - **Ephemeral environments**: All builds use fresh, isolated runners with no persistence between
   builds
 
+## Secure Registry in GitHub Actions
+
+Jobs that resolve dependencies from supported ecosystems must use the organization-managed
+StepSecurity Secure Registry integration described in
+[Dependency Security: Secure Registry](./dependency-security.md#secure-registry). Dashboard policy
+configuration and CI package-manager routing are separate responsibilities.
+
+### Optional tokenless integration for npm-registry downloads
+
+For package installations from the npm registry on GitHub-hosted runners, Harden Runner v2.24.0 or
+later can route requests through Secure Registry through its `secure-registry` input or Harden
+Runner policy. This integration depends on the registry ecosystem and whether the client reads the
+npm configuration written by Harden Runner, not on whether the invoked command is `npm`. npm, pnpm,
+and supported Bun versions can therefore use this mechanism when their client, version, lockfile,
+and registry configuration are covered. It does not imply full download routing for every
+npm-compatible client or setup. Consult the
+[Community Tier Package manager coverage](https://docs.stepsecurity.io/packages/secure-registry/community-tier/coverage-and-limitations#package-manager-coverage)
+table for client-specific behavior and limitations. That table documents Community Tier behavior;
+verify Enterprise coverage for the intended client and lockfile before relying on it.
+
+This path does not require separate manual npm registry configuration or an npm registry token
+secret. Pin a reviewed full-length commit SHA for a compatible Harden Runner version; do not reuse
+an older example pin that predates v2.24.0. SHA-pinning remains mandatory.
+
+### Manual integrations with the shared organization secret
+
+Use the ecosystem-specific manual integration for package managers and environments where the
+optional Harden Runner integration for npm-registry downloads is not applicable. One common API key
+serves every Secure Registry-supported ecosystem. The same CI/CD authentication and
+source-attribution pattern applies to all supported ecosystems; official npm CI examples illustrate
+the pattern rather than an npm-only limitation. Package-manager registry configuration remains
+ecosystem-specific.
+
+Never commit the raw registry API key to workflow YAML, package-manager configuration, lockfiles, or
+repository variables. For manual GitHub Actions integrations in any supported ecosystem, use the
+existing `STEPSECURITY_REGISTRY_KEY` GitHub Organization secret; do not create repository-level
+replacement secrets. The organization secret's repository access policy determines availability. If
+a repository cannot access it, request access from organization security owners instead of creating
+another secret. Access and rotation are managed centrally as described in
+[Dependency Security: Repository Integration Responsibilities](./dependency-security.md#repository-integration-responsibilities).
+For developer machines, artifact repository managers, and non-GitHub clients, use the protected
+credential store described in the Setup Guide. Follow the official Setup Guide when adding GitHub
+Actions source attribution.
+
+The following PyPI/uv, Go, and Cargo snippets illustrate the shared pattern. They are examples, not
+an exhaustive list of supported ecosystems.
+
+#### PyPI/uv example
+
+```yaml
+- name: Install dependencies
+  env:
+    IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
+    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
+    export UV_INDEX_URL="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/python/simple"
+    uv pip install -r requirements.txt
+```
+
+#### Go example
+
+```yaml
+- name: Build
+  env:
+    IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
+    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
+    export GOPROXY="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/go"
+    go build ./...
+```
+
+Leave `GOSUMDB` at its default and never set `GOSUMDB=off`. Direct verification against
+`sum.golang.org` stays intact when **Proxy Checksum Database** is off. Leave that setting off unless
+runners cannot reach `sum.golang.org`, as described in
+[Dependency Security: Ecosystem-Specific Routing Requirements](./dependency-security.md#ecosystem-specific-routing-requirements).
+
+#### Cargo example
+
+```yaml
+- name: Configure the secure registry
+  env:
+    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    mkdir -p ~/.cargo
+    cat >> ~/.cargo/config.toml <<'EOF'
+    [registry]
+    global-credential-providers = ["cargo:token"]
+
+    [source.crates-io]
+    replace-with = "stepsecurity"
+
+    [registries.stepsecurity]
+    index = "sparse+https://registry.stepsecurity.io/rust/"
+    EOF
+    cat >> ~/.cargo/credentials.toml <<EOF
+    [registries.stepsecurity]
+    token = "${SS_REGISTRY_KEY}"
+    EOF
+
+- run: cargo build --locked
+```
+
+### Egress and verification
+
+When using `egress-policy: block`, allow `registry.stepsecurity.io` using the Harden Runner endpoint
+syntax wherever the job connects directly to Secure Registry. Terraform jobs must also allow the
+hosts that serve approved provider and module archives. Go jobs using direct checksum verification
+must also allow `sum.golang.org`; never respond to blocked checksum traffic by disabling
+verification. Begin with audit mode when the required destinations are not yet known, then move to a
+complete block-mode allow-list.
+
+After onboarding or changing the integration, run the relevant installation and confirm the expected
+requests and outcomes in Secure Registry Policy Evaluations. For npm, verify tarball downloads as
+well as metadata requests. Harden Runner egress telemetry and Secure Registry Policy Evaluations are
+complementary evidence sources; neither proves the other integration path.
+
 ## Permission Management
 
 When adding or modifying workflows, contributors must:
@@ -270,3 +388,5 @@ requirements.
 - [Harden-Runner Policy Store](https://docs.stepsecurity.io/github-actions/harden-runner/policy-store)
 - [Fix a blocked endpoint in your workflow](https://docs.stepsecurity.io/start-here/guides/how-to-fix-a-blocked-endpoint-in-your-workflow)
 - [Harden Runner auto-detects cache endpoints (reusable workflows)](https://www.stepsecurity.io/blog/harden-runner-github-action-now-auto-detects-cache-endpoints)
+- [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+- [Secure Registry Community Tier coverage and limitations](https://docs.stepsecurity.io/packages/secure-registry/community-tier/coverage-and-limitations)
