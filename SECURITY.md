@@ -81,6 +81,8 @@ Please do not:
 - All workflow runs are logged via GitHub's audit log
 - Access to secrets is logged
 - Deployment activity is tracked
+- StepSecurity Secure Registry Policy Evaluations record package requests that pass through the
+  service, including policy outcomes and source attribution when configured
 
 ### Vulnerability Scanning
 
@@ -122,6 +124,8 @@ the companion documents linked below.
 - SHA-pinned workflows, hardened runners, least-privilege permissions
 - StepSecurity Enterprise: Harden Runner required on all repositories (public and private), minimum
   audit mode, with block-mode egress filtering recommended after baselining outbound destinations
+- StepSecurity Secure Registry policies for supported dependency ecosystems, with repository-level
+  package-manager integration and Policy Evaluations verification
 - Lockfiles committed, dependency review, OSV scanning
 - Signed commits, protected branches, OIDC, release integrity
 - Build provenance and SBOM attestations for released artifacts
@@ -135,6 +139,24 @@ the companion documents linked below.
 | Workflow hardening        | [docs/security/workflow-hardening.md](./docs/security/workflow-hardening.md)               |
 | Artifact attestations     | [docs/security/artifact-attestations.md](./docs/security/artifact-attestations.md)         |
 | Dependency security       | [docs/security/dependency-security.md](./docs/security/dependency-security.md)             |
+
+### Dependency Acquisition Integrity
+
+Windlass manages StepSecurity Secure Registry policies centrally for supported package ecosystems.
+These policies apply only to package requests routed through Secure Registry. Saving the dashboard
+configuration does not by itself change package-manager behavior in developer environments or CI.
+
+Repositories must configure the applicable package manager or artifact repository manager, protect
+registry credentials, permit required network destinations, and verify package resolution and
+download requests in Policy Evaluations. Secure Registry complements lockfiles, Dependabot
+cooldowns, install-time release-age gates, Dependency Review, and OSV Scanner; it does not replace
+them.
+
+Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
+verification procedures are documented in
+[Dependency Security: Secure Registry](./docs/security/dependency-security.md#secure-registry).
+GitHub Actions integration and egress requirements are documented in
+[Workflow Hardening: Secure Registry in GitHub Actions](./docs/security/workflow-hardening.md#secure-registry-in-github-actions).
 
 ### Source and Workflow Integrity
 
@@ -201,4 +223,4 @@ Detailed reference lists for each topic are available in the companion documents
 - [SLSA Framework references](./docs/security/slsa-compliance-framework.md#references)
 - [GitHub Actions and Step Security references](./docs/security/workflow-hardening.md#references)
 - [Artifact attestation references](./docs/security/artifact-attestations.md#references)
-- [OSV Scanner and Additional Resources](./docs/security/dependency-security.md#references)
+- [Dependency security references](./docs/security/dependency-security.md#references)
