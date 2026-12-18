@@ -1,0 +1,22 @@
+SECURITY.md
+  s_dfbb9d33588801::t_835354982b0a1a 84-85
+  s_dfbb9d33588801::t_a672a7abbc9aef 127-128
+  s_dfbb9d33588801::t_e2d1e184d6e489 143-160
+  s_dfbb9d33588801::t_25f9f7dd51a2f6 226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28d30d7d266ab9d4a6b76cb6ad2f7fecc4ffbb8a",
+  "prompts": {},
+  "sessions": {
+    "s_dfbb9d33588801": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7633565fffeW7AdjDle3sfFk7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
