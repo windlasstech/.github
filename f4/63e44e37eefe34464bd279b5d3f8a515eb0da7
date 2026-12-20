@@ -1,0 +1,108 @@
+docs/security/workflow-hardening.md
+  s_34b64b72640047::t_6388adc769dcd9 183-186
+  s_ea6ca60ec72e90::t_0061c1359a24ba 424-427
+  s_3567b708593b9e::t_12a89d63c0ad67 175
+  s_34b64b72640047::t_a5210b9e63ea88 210
+  s_8ffee77b97b9d1::t_41cfb58db5edfd 188-189
+  s_ea6ca60ec72e90::t_376506b3369067 169,182,194-199,201-203,205-206,208,211,299-301
+  s_3567b708593b9e::t_704990502a475b 282-284
+  s_1c9a84889002fc::t_6069251669a068 172-174,178-181,190-192
+  s_d20d953a8f0e29::t_d1ac55ce5138e2 256,259-260,270,275-278,280,287-288
+  s_ea6ca60ec72e90::t_9d47ada117bacc 279,281
+  s_1c9a84889002fc::t_396a85711c70bb 147-148
+  s_1c9a84889002fc::t_86c0baad913224 60,167
+  s_1c9a84889002fc::t_1ef646c3c85c3e 213
+  s_ea6ca60ec72e90::t_2c4add497b792e 200,207,212,214-215,226,239,257
+  s_23f8f5d4b63d2c::t_44419b04f55c2a 204,209
+  s_d20d953a8f0e29::t_b6ccee2f226b77 289
+  s_ea6ca60ec72e90::t_a40e5c9b1062df 302
+  s_ea6ca60ec72e90::t_87f36a51cda314 428
+  s_3567b708593b9e::t_267e42e6e3393a 193
+docs/security/dependency-security.md
+  s_9a0db8e8547470::t_4e44079c11a15a 240-243,259-263,266-267
+  s_1c9a84889002fc::t_8c5c06befe45ff 201-205,207-208
+  s_1c9a84889002fc::t_e7c8af6e666f1f 247
+  s_8ffee77b97b9d1::t_10a5bf5306c7a8 296
+  s_1c9a84889002fc::t_0c91ed9b23a384 269-270
+  s_1c9a84889002fc::t_1085cd2149fdf0 234-235
+  s_1c9a84889002fc::t_d2a07b3425c16f 187-188
+  s_8ffee77b97b9d1::t_4358479ef2e73e 271
+  s_8ffee77b97b9d1::t_5b9c2381fbb8f4 297-298
+  s_8ffee77b97b9d1::t_9b9eb2673ce66a 272-274
+  s_1c9a84889002fc::t_9973fcfcac7cd4 256
+  s_1c9a84889002fc::t_9e1d72ac2fa845 236-238
+  s_1c9a84889002fc::t_c7c3d0407f60d0 264-265,268
+  s_8ffee77b97b9d1::t_7da81cce9beec0 299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f463e44e37eefe34464bd279b5d3f8a515eb0da7",
+  "prompts": {},
+  "sessions": {
+    "s_1c9a84889002fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d707e25d1ffeQqNKCPqgUcFviW",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_23f8f5d4b63d2c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7125f14effer1ab8oMXNs40g6",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_34b64b72640047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d71217cbbffeJp241iMT5EdIjA",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_8ffee77b97b9d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d75522b8fffdTinXa4tiw9YYQl",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_9a0db8e8547470": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7148bf96ffe6L1ZmTUnHAGdrr",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_d20d953a8f0e29": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7071eb1fffeSZ4p9AmXuqlTsP",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_ea6ca60ec72e90": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7148882effeI6t6g4nlGPXCL0",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
