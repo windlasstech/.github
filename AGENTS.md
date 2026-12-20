@@ -201,7 +201,7 @@ parentheses or a comma-heavy list.
 
 ## COMMANDS
 
-```bash
+```sh
 # Setup
 bun install                    # Installs deps + lefthook hooks
 
