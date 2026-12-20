@@ -184,8 +184,8 @@ disable a gate globally to land a hotfix.
 pip, Cargo, Go modules, Maven/Gradle, NuGet, and Composer have no native release-age gate (Python
 repositories using uv are covered by the gate above). For repositories in those ecosystems,
 compensate with the Dependabot cooldown above plus lockfile diff review, Dependency Review and OSV
-Scanner gates, and the organization-managed [Secure Registry](#secure-registry) where supported. The
-registry control is additive and does not replace any of these controls.
+Scanner gates, and [Secure Registry](#secure-registry) where supported. The registry control is
+additive and does not replace any of these controls.
 
 ### Additional Supply Chain Defenses
 
@@ -198,15 +198,14 @@ Combine cooldowns with:
 
 ## Secure Registry
 
-Windlass manages StepSecurity Secure Registry policies centrally in the StepSecurity dashboard.
-Organization security owners manage per-ecosystem controls, cooldown periods, exemptions, block
-lists, and registry-specific settings. Control availability differs by ecosystem; consult the
-current official policy documentation before assuming that a control applies to a particular
-registry.
+Organization security owners must manage StepSecurity Secure Registry policies centrally in the
+StepSecurity dashboard. Organization security owners must define per-ecosystem controls, cooldown
+periods, exemptions, block lists, and registry-specific settings. Control availability differs by
+ecosystem; consult the current official policy documentation before assuming that a control applies
+to a particular registry.
 
-The organization baseline is to route supported package resolution and downloads through Secure
-Registry. A saved dashboard policy is not sufficient: Secure Registry evaluates only requests that
-reach the service.
+Repositories must route supported package resolution and downloads through Secure Registry. A saved
+dashboard policy is not sufficient: Secure Registry evaluates only requests that reach the service.
 
 ### Policy Scope and Exceptions
 
@@ -232,15 +231,20 @@ above. They do not replace or relax the organization baseline.
 
 ### Repository Integration Responsibilities
 
-Organization-level dashboard policies and the GitHub Organization secret `STEPSECURITY_REGISTRY_KEY`
-for the shared Secure Registry API key are already provisioned. One common API key serves every
-Secure Registry-supported ecosystem. Repository maintainers must complete the repository/client
-integration for every supported ecosystem in use; they do not need to configure dashboard policies
-or create repository-level Secure Registry API-key secrets:
+Organization security owners must centrally manage organization-level dashboard policies. Manage the
+shared Secure Registry API key in BWS under the name `STEPSECURITY_REGISTRY_KEY`. Use one common API
+key for every Secure Registry-supported ecosystem. Repository maintainers must complete the
+repository/client integration for every supported ecosystem in use; they do not need to configure
+dashboard policies or register duplicate Secure Registry API-key credentials in GitHub:
+
+CI must use a dedicated machine account with read-only access only to the BWS project containing
+`STEPSECURITY_REGISTRY_KEY`. The native GitHub secret `BWS_ACCESS_TOKEN` must store only that
+machine account's CI bootstrap token at the appropriate organization, repository, or environment
+scope. It must not contain a copy of the registry API key and must never be a local developer token.
 
 All supported ecosystems can use the same CI/CD authentication and source-attribution pattern.
 Official npm CI examples illustrate this shared pattern rather than an npm-only limitation.
-Package-manager registry configuration remains ecosystem-specific.
+Package-manager registry configuration is ecosystem-specific.
 
 1. Follow the ecosystem-specific
    [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
@@ -249,21 +253,25 @@ Package-manager registry configuration remains ecosystem-specific.
    Do not reuse one ecosystem's configuration for another.
 2. Choose the applicable integration path:
    - For an artifact repository manager, configure its remote repository to use Secure Registry as
-     the upstream and preserve the existing client configuration where supported.
+     the upstream and avoid changing client-facing configuration where the integration supports it.
    - For direct integration, configure the package manager with the registry URL, tenant username,
      and shared API key described in the Setup Guide. For manual GitHub Actions jobs in any
-     supported ecosystem that require an API key, use the existing organization secret as described
-     below and follow the Actions examples in
-     [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions) instead of
-     copying a key from the dashboard.
-3. Never commit the raw API key. For manual GitHub Actions integrations in any supported ecosystem,
-   use the existing `STEPSECURITY_REGISTRY_KEY` organization secret; do not create repository-level
-   replacements or store the key in repository variables. The organization secret's repository
-   access policy determines availability. If a repository cannot access it, ask organization
-   security owners to grant access rather than registering another secret. Organization security
-   owners manage primary and secondary key issuance and rotation. For developer machines, artifact
-   repository managers, and non-GitHub clients, use an environment variable or protected credential
-   store as described in the Setup Guide.
+     supported ecosystem that require an API key, retrieve `STEPSECURITY_REGISTRY_KEY` from BWS
+     using the pattern in
+     [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), not a GitHub
+     registry-key secret or a key copied from the dashboard.
+3. Never commit the raw API key. Do not store duplicate Secure Registry API-key values in GitHub
+   Organization, repository, or environment secrets or in repository variables. Consumers must
+   retrieve `STEPSECURITY_REGISTRY_KEY` from BWS. BWS project access and the GitHub scope of
+   `BWS_ACCESS_TOKEN` together control availability. If a developer or workflow cannot access the
+   key, ask organization security owners for the required access rather than registering a
+   replacement. Organization security owners must manage primary and secondary key issuance and
+   rotation, and their canonical values must be maintained in BWS. On developer machines, use the
+   Bitwarden Secrets Manager flow in
+   [Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
+   Do not place the raw key into literal `.npmrc` or `.env` values, scripts, shell history, or
+   manual environment assignments. Artifact repository managers and non-GitHub service clients must
+   use the protected credential facility described in the Setup Guide.
 4. Where egress filtering is used, allow `registry.stepsecurity.io` for clients or artifact
    repository managers that connect directly to Secure Registry. Allow Terraform archive hosts
    separately as described below.
@@ -284,6 +292,10 @@ Keep Tarball URL Rewriting enabled in the organization registry settings. Withou
 tarball URLs in npm metadata can send the actual download directly to the public npm registry,
 bypassing Secure Registry and its Policy Evaluations. Verify download entries, not just metadata
 requests.
+
+When npm authentication is required locally, `.npmrc` must contain only registry-scoped
+environment-variable references rather than literal tokens, as shown in
+[Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
 
 #### Packagist (PHP)
 

@@ -57,7 +57,7 @@ extend to any third-party action or workflow.
   [StepSecurity Action Advisor](https://app.stepsecurity.io/action-advisor?tab=maintained)
   identifies which actions in a workflow have maintained replacements, and StepSecurity can open
   [automated pull requests that swap third-party actions for their maintained equivalents](https://www.stepsecurity.io/blog/replace-third-party-actions-with-stepsecurity-maintained-actions-via-automated-pull-requests).
-- SHA-pinning remains mandatory for all actions, including StepSecurity Maintained Actions.
+- SHA-pinning is mandatory for all actions, including StepSecurity Maintained Actions.
 
 ## Workflow Linting
 
@@ -144,8 +144,8 @@ ship Harden Runner built in, with `egress-policy: audit` as the non-removable fl
 
 ## Secure Registry in GitHub Actions
 
-Jobs that resolve dependencies from supported ecosystems must use the organization-managed
-StepSecurity Secure Registry integration described in
+Jobs that resolve dependencies from supported ecosystems must use the StepSecurity Secure Registry
+integration described in
 [Dependency Security: Secure Registry](./dependency-security.md#secure-registry). Dashboard policy
 configuration and CI package-manager routing are separate responsibilities.
 
@@ -164,27 +164,55 @@ verify Enterprise coverage for the intended client and lockfile before relying o
 
 This path does not require separate manual npm registry configuration or an npm registry token
 secret. Pin a reviewed full-length commit SHA for a compatible Harden Runner version; do not reuse
-an older example pin that predates v2.24.0. SHA-pinning remains mandatory.
+an older example pin that predates v2.24.0. SHA-pinning is mandatory.
 
-### Manual integrations with the shared organization secret
+### Manual integrations with the shared BWS secret
 
 Use the ecosystem-specific manual integration for package managers and environments where the
-optional Harden Runner integration for npm-registry downloads is not applicable. One common API key
-serves every Secure Registry-supported ecosystem. The same CI/CD authentication and
-source-attribution pattern applies to all supported ecosystems; official npm CI examples illustrate
-the pattern rather than an npm-only limitation. Package-manager registry configuration remains
+optional Harden Runner integration for npm-registry downloads is not applicable. Use one common API
+key for every Secure Registry-supported ecosystem. Use the same CI/CD authentication and
+source-attribution pattern for all supported ecosystems; official npm CI examples illustrate the
+pattern rather than an npm-only limitation. Package-manager registry configuration is
 ecosystem-specific.
 
-Never commit the raw registry API key to workflow YAML, package-manager configuration, lockfiles, or
-repository variables. For manual GitHub Actions integrations in any supported ecosystem, use the
-existing `STEPSECURITY_REGISTRY_KEY` GitHub Organization secret; do not create repository-level
-replacement secrets. The organization secret's repository access policy determines availability. If
-a repository cannot access it, request access from organization security owners instead of creating
-another secret. Access and rotation are managed centrally as described in
+Store the shared Secure Registry API key in Bitwarden Secrets Manager (BWS) as
+`STEPSECURITY_REGISTRY_KEY` for both local development and CI. Never commit the raw key to workflow
+YAML, package-manager configuration, or lockfiles. Do not duplicate it in GitHub secrets or
+variables.
+
+Apply the CI machine-account, bootstrap-token scope, EU cloud, trusted-job, masking, and
+secret-lifetime requirements in
+[Secrets Management: CI and Service Boundaries](./secrets-management.md#ci-and-service-boundaries),
+and the key access and rotation requirements in
 [Dependency Security: Repository Integration Responsibilities](./dependency-security.md#repository-integration-responsibilities).
-For developer machines, artifact repository managers, and non-GitHub clients, use the protected
-credential store described in the Setup Guide. Follow the official Setup Guide when adding GitHub
-Actions source attribution.
+On developer machines, use the Bitwarden Secrets Manager flow in
+[Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
+Artifact repository managers and non-GitHub service clients must use the protected credential
+facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions
+source attribution.
+
+Include this step before each consuming example in the **same job**. Replace only
+`<BWS_SECRET_UUID>` with the registry key's BWS secret UUID. Retrieve the key only in trusted jobs;
+never expose it to untrusted pull-request code.
+
+```yaml
+- name: Retrieve the Secure Registry API key from BWS
+  id: retrieve-registry-key
+  uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+  with:
+    access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+    cloud_region: eu
+    secrets: |
+      <BWS_SECRET_UUID> > STEPSECURITY_REGISTRY_KEY
+    set_env: false
+```
+
+The `cloud_region: eu` setting follows the canonical BWS policy linked above.
+
+`set_env` defaults to `true`. This example sets it to `false` so later steps do not automatically
+inherit the key in their environment. The action masks the key and exposes it as the
+`STEPSECURITY_REGISTRY_KEY` output of `retrieve-registry-key`. Map that output to `SS_REGISTRY_KEY`
+only in trusted steps that need it in the same job. Never print the key.
 
 The following PyPI/uv, Go, and Cargo snippets illustrate the shared pattern. They are examples, not
 an exhaustive list of supported ecosystems.
@@ -195,7 +223,7 @@ an exhaustive list of supported ecosystems.
 - name: Install dependencies
   env:
     IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
-    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
   run: |
     IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
     export UV_INDEX_URL="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/python/simple"
@@ -208,7 +236,7 @@ an exhaustive list of supported ecosystems.
 - name: Build
   env:
     IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
-    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
   run: |
     IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
     export GOPROXY="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/go"
@@ -225,10 +253,11 @@ runners cannot reach `sum.golang.org`, as described in
 ```yaml
 - name: Configure the secure registry
   env:
-    SS_REGISTRY_KEY: ${{ secrets.STEPSECURITY_REGISTRY_KEY }}
+    CARGO_HOME: ${{ runner.temp }}/cargo
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
   run: |
-    mkdir -p ~/.cargo
-    cat >> ~/.cargo/config.toml <<'EOF'
+    mkdir -p "$CARGO_HOME"
+    cat >> "$CARGO_HOME/config.toml" <<'EOF'
     [registry]
     global-credential-providers = ["cargo:token"]
 
@@ -238,13 +267,25 @@ runners cannot reach `sum.golang.org`, as described in
     [registries.stepsecurity]
     index = "sparse+https://registry.stepsecurity.io/rust/"
     EOF
-    cat >> ~/.cargo/credentials.toml <<EOF
+    cat >> "$CARGO_HOME/credentials.toml" <<EOF
     [registries.stepsecurity]
     token = "${SS_REGISTRY_KEY}"
     EOF
 
-- run: cargo build --locked
+- name: Build
+  env:
+    CARGO_HOME: ${{ runner.temp }}/cargo
+  run: cargo build --locked
+
+- name: Remove temporary Cargo home
+  if: always()
+  env:
+    CARGO_HOME: ${{ runner.temp }}/cargo
+  run: rm -rf "$CARGO_HOME"
 ```
+
+Isolate client-created credential files in a job-scoped temporary directory and remove it with an
+`if: always()` cleanup step.
 
 ### Egress and verification
 
@@ -254,6 +295,10 @@ hosts that serve approved provider and module archives. Go jobs using direct che
 must also allow `sum.golang.org`; never respond to blocked checksum traffic by disabling
 verification. Begin with audit mode when the required destinations are not yet known, then move to a
 complete block-mode allow-list.
+
+For jobs that retrieve the key from BWS, the block-mode allow-list must also include the Bitwarden
+service endpoints required by the pinned action. Identify them from Bitwarden's official
+configuration and confirm them in Harden Runner audit telemetry.
 
 After onboarding or changing the integration, run the relevant installation and confirm the expected
 requests and outcomes in Secure Registry Policy Evaluations. For npm, verify tarball downloads as
@@ -375,6 +420,11 @@ requirements.
 - [Reusable Workflows: Supported keywords for jobs that call a reusable workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/reusable-workflows#supported-keywords-for-jobs-that-call-a-reusable-workflow)
 - [GitHub-hosted runners](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners)
 - [How reusable workflows use runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusable-workflows#how-reusable-workflows-use-runners)
+
+### Bitwarden Secrets Manager
+
+- [GitHub Actions integration](https://bitwarden.com/help/github-actions-integration.md)
+- [Bitwarden Secrets Manager action v3.0.1 README](https://github.com/bitwarden/sm-action/blob/v3.0.1/README.md)
 
 ### Step Security
 
