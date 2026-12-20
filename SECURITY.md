@@ -126,6 +126,12 @@ the companion documents linked below.
   audit mode, with block-mode egress filtering recommended after baselining outbound destinations
 - StepSecurity Secure Registry policies for supported dependency ecosystems, with repository-level
   package-manager integration and Policy Evaluations verification
+- Local-development secrets use Bitwarden Secrets Manager (BWS) injection. Secrets needed only in
+  GitHub Actions default to native Organization, repository, or environment secrets; secrets shared
+  by local machines and CI may use BWS through the official `bitwarden/sm-action`. Shared-BWS
+  workflows use a dedicated CI machine-account token stored as a native GitHub `BWS_ACCESS_TOKEN`
+  secret, never a developer token; other CI/service platforms use their approved protected secret
+  facilities
 - Lockfiles committed, dependency review, OSV scanning
 - Signed commits, protected branches, OIDC, release integrity
 - Build provenance and SBOM attestations for released artifacts
@@ -139,18 +145,23 @@ the companion documents linked below.
 | Workflow hardening        | [docs/security/workflow-hardening.md](./docs/security/workflow-hardening.md)               |
 | Artifact attestations     | [docs/security/artifact-attestations.md](./docs/security/artifact-attestations.md)         |
 | Dependency security       | [docs/security/dependency-security.md](./docs/security/dependency-security.md)             |
+| Secrets management        | [docs/security/secrets-management.md](./docs/security/secrets-management.md)               |
 
 ### Dependency Acquisition Integrity
 
-Windlass manages StepSecurity Secure Registry policies centrally for supported package ecosystems.
-These policies apply only to package requests routed through Secure Registry. Saving the dashboard
-configuration does not by itself change package-manager behavior in developer environments or CI.
+Organization security owners must manage StepSecurity Secure Registry policies centrally for
+supported package ecosystems. These policies apply only to package requests routed through Secure
+Registry. Saving the dashboard configuration does not by itself change package-manager behavior in
+developer environments or CI.
 
 Repositories must configure the applicable package manager or artifact repository manager, protect
 registry credentials, permit required network destinations, and verify package resolution and
 download requests in Policy Evaluations. Secure Registry complements lockfiles, Dependabot
 cooldowns, install-time release-age gates, Dependency Review, and OSV Scanner; it does not replace
 them.
+
+Manage the shared Secure Registry API key in BWS as `STEPSECURITY_REGISTRY_KEY` because local
+machines and CI both need it; retrieve it in GitHub Actions through the BWS integration.
 
 Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
 verification procedures are documented in
@@ -177,6 +188,21 @@ exists for a third-party action in use, the maintained replacement is preferred.
   [SLSA Compliance Framework: SLSA Source Track Requirements](./docs/security/slsa-compliance-framework.md#slsa-source-track-requirements).
 - GitHub Actions hardening, permission patterns, and OIDC provider examples are documented in
   [Workflow Hardening](./docs/security/workflow-hardening.md).
+
+### Secrets Management
+
+Local developers must use Bitwarden Secrets Manager (BWS) to retrieve and inject secrets into
+trusted commands rather than placing literal values in environment assignments, `.npmrc` or `.env`
+files, scripts, or shell history. Use scoped machine accounts and projects with bounded token
+lifetimes.
+
+Secrets needed only in GitHub Actions must use native GitHub encrypted secrets at the narrowest
+appropriate Organization, repository, or environment scope by default. Secrets needed on both local
+machines and CI may be managed and retrieved through BWS. Other CI systems and service clients must
+use their approved protected secret facilities.
+
+Local secret handling and CI/service boundaries are documented in
+[Secrets Management](./docs/security/secrets-management.md#ci-and-service-boundaries).
 
 ### Release Integrity
 
@@ -224,3 +250,4 @@ Detailed reference lists for each topic are available in the companion documents
 - [GitHub Actions and Step Security references](./docs/security/workflow-hardening.md#references)
 - [Artifact attestation references](./docs/security/artifact-attestations.md#references)
 - [Dependency security references](./docs/security/dependency-security.md#references)
+- [Secrets management references](./docs/security/secrets-management.md#references)
