@@ -1,0 +1,31 @@
+README.md
+  s_3567b708593b9e::t_169f9abc5e4efd 439,474
+docs/security/artifact-attestations.md
+  s_3567b708593b9e::t_5c60afe20118e9 414,427,439,454,470
+AGENTS.md
+  s_0e91ff6670ad73::t_e447fbac924857 204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa26ac590980101ee0c3beae8f8264b947744c66",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
