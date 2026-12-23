@@ -1,0 +1,47 @@
+docs/security/artifact-attestations.md
+  s_c6a2775d0da652::t_4b8227be113852 22-24
+  s_3567b708593b9e::t_b9b52a43976c81 12-13
+  s_a4bcfaea64dfd7::t_3ce0a62d1debb2 425-428
+  s_a4bcfaea64dfd7::t_207793ea124811 10,14-16
+  s_c6a2775d0da652::t_4010284080d4ad 7-9,11,17-21,25-31
+docs/security/slsa-compliance-framework.md
+  s_c6a2775d0da652::t_f38d640374e55e 271
+  s_c6a2775d0da652::t_f986c3aa4235bf 200-201,208-211,220-221
+  s_c6a2775d0da652::t_c7c595b6ef37c5 108
+  s_c6a2775d0da652::t_8a25b5ddbfaf27 7-28
+  s_c6a2775d0da652::t_48feaf0828e771 278-279,281-282,284-285
+  s_3567b708593b9e::t_91dafd0479ba0e 110-112
+  s_c6a2775d0da652::t_4b8227be113852 269-270,272-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "965504d626c4b4a1c9c3e09e249993fa4a74558c",
+  "prompts": {},
+  "sessions": {
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_a4bcfaea64dfd7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5c28e572ffepCFhfR3tatEm0D",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_c6a2775d0da652": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d62834ce3ffe7wNAD41p1TilNL",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
