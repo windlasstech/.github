@@ -1,0 +1,107 @@
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_221f26838116d2 496-497
+  s_6640216cd4d047::t_82e097bc65bf19 515,518-520
+  s_83ba84e9f417b5::t_a9cd804860f96e 424-427
+  s_3567b708593b9e::t_8d9c59c8aaed6f 27-28
+  s_83ba84e9f417b5::t_1147017e227687 398-399,402
+  s_f99361ce083ac7::t_52f7a49c54d91b 499-501
+  s_3567b708593b9e::t_196c47f740de28 163-164
+  s_83ba84e9f417b5::t_718cf2387165cd 354-356,358-359
+  s_f99361ce083ac7::t_074104b6927611 474-476
+  s_83ba84e9f417b5::t_bc85b1de68c388 199
+  s_6640216cd4d047::t_480e461dd40afc 362-363,389-390,441-446,502-503,505-506,535-536,538-539,543-550
+  s_46b8c04b97b568::t_92ac50a5799dc1 130,132-134,136-138,140,143-146,149-152,154-156,158-161,166-167,170-171,173-174,177-178,181,286,360
+  s_83ba84e9f417b5::t_c15c6750e372df 280-282,284-285
+  s_f99361ce083ac7::t_4a19d77280c25b 7-26,29-30,40-44
+  s_6640216cd4d047::t_daa3f8449d2ace 262-265
+  s_f99361ce083ac7::t_db020d40398fe9 31-36,300-303,477-478
+  s_6640216cd4d047::t_7bd881b7098c3f 249-250,307-308,346-348,516-517
+  s_6640216cd4d047::t_eb7722077b7cb9 391-393
+  s_f99361ce083ac7::t_430d694fd402a9 176
+  s_6640216cd4d047::t_0f0a50c1bc8caa 110-111,116-120,124,213-214,217-227,230-242,245-247,257-260,267,269-273,275-278,288-291,293-296,304,338-342,350-353,364-388,394-397,405-423,428-440,447-453,459-460,464-467,484-495,498,504,507-514,521-534,560,562-572,575-576
+  s_46b8c04b97b568::t_6b75d77d0c3a2e 253-255
+  s_6640216cd4d047::t_605670eda2d932 454-458
+  s_46b8c04b97b568::t_e42420c45757e6 573-574
+  s_3567b708593b9e::t_c78080c2a22479 188-191,200-202,211-212,540-542
+  s_6640216cd4d047::t_0b6947e40abb73 322-323,326,330-336
+  s_3567b708593b9e::t_c40fa4a642c7ce 537
+  s_6640216cd4d047::t_3b10e3043a54bd 309-313
+  s_6640216cd4d047::t_a2d1800124fa72 344-345,349
+  s_83ba84e9f417b5::t_96a662e78e8d75 561
+  s_f99361ce083ac7::t_14f433e729a4c6 305-306,314-315
+  s_83ba84e9f417b5::t_e1b091695034c0 183,185-187,193-196,198,204,206-208,215-216
+  s_f99361ce083ac7::t_d200a6f93ce716 61-63
+  s_3567b708593b9e::t_91dafd0479ba0e 316-318
+  s_3567b708593b9e::t_b52c7b89a23317 113-115
+  s_6640216cd4d047::t_b22b17f80af443 228-229
+  s_f99361ce083ac7::t_355bb3eb1119d4 471-473
+  s_3567b708593b9e::t_be95703b66a222 126-128
+  s_6640216cd4d047::t_4e5412620768a6 248,251-252
+  s_0e91ff6670ad73::t_3d6aabac20fbb1 256,261,298,320,337,343
+AGENTS.md
+  s_52ceb04dc5e605::t_972c5c8817f0f3 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e64151b40ba6658cb8a66c5cb460e6524b1d2a3a",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_46b8c04b97b568": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5c381611ffeW16USuYc7EgFf1",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_52ceb04dc5e605": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d66296824ffeC8jz1Lvd2NCdf4",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_6640216cd4d047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d66297701ffeoMKgpm7NXjdW1d",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_83ba84e9f417b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5bfb75e0ffe96jZN51rb2jo9y",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_f99361ce083ac7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d6283d15dffe5L1xxtjHL37nsi",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
