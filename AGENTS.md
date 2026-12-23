@@ -27,7 +27,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 │   └── security/                   # Security companions (linked from SECURITY.md)
 │       ├── artifact-attestations.md       # Provenance, SBOM, verification requirements
 │       ├── dependency-security.md         # Dependency/lockfile policy, update automation
-│       ├── secrets-management.md          # Bitwarden local secret handling and CI boundaries
+│       ├── secrets-management.md          # fnox local secret isolation and CI boundaries
 │       ├── slsa-compliance-framework.md   # SLSA source/build controls
 │       └── workflow-hardening.md          # Actions/permissions/runner hardening
 ├── .github/
