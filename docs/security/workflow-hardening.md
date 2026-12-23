@@ -4,6 +4,31 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+This page applies the
+[organization-wide audience and access model](../../SECURITY.md#audience-and-access-model) to
+workflow hardening:
+
+- **External contributors** may propose workflow changes through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They receive no
+  Windlass protected secrets or Windlass repository or organization administrative access. Their
+  pull-request code remains subject to the untrusted-PR restrictions in this policy.
+- **Authorized Windlass members** may author and test workflows within explicitly granted repository
+  access. Organization membership alone grants no protected secrets, administrative access, or
+  central policy ownership.
+- **Repository maintainers** review workflow pull requests, implement the required controls, and
+  administer repository protected settings within their delegated permissions.
+- **Windlass security owners** govern organization-wide runner policy, Secure Registry policy,
+  permission standards, and security exceptions.
+- **Trusted Windlass-managed CI jobs** receive only the job-scoped permissions and credentials
+  required for their approved tasks. Untrusted pull-request jobs receive no protected registry,
+  bootstrap, or deployment credentials.
+- **External reusable-workflow callers** are distinct from external contributors to Windlass. Called
+  workflows execute on the caller's runners in the caller's own context, with the caller's
+  permissions and secrets. Calling a public Windlass workflow grants no Windlass protected access,
+  and the [external-caller SHA-pinning rule](#internal-reusable-workflows) continues to apply.
+
 All GitHub Actions workflows enforce supply-chain protections:
 
 ## Action References
@@ -146,8 +171,9 @@ ship Harden Runner built in, with `egress-policy: audit` as the non-removable fl
 
 Jobs that resolve dependencies from supported ecosystems must use the StepSecurity Secure Registry
 integration described in
-[Dependency Security: Secure Registry](./dependency-security.md#secure-registry). Dashboard policy
-configuration and CI package-manager routing are separate responsibilities.
+[Dependency Security: Secure Registry](./dependency-security.md#secure-registry). Windlass security
+owners own dashboard policy configuration, while repository maintainers configure CI package-manager
+routing.
 
 ### Optional tokenless integration for npm-registry downloads
 
@@ -185,7 +211,7 @@ secret-lifetime requirements in
 [Secrets Management: CI and Service Boundaries](./secrets-management.md#ci-and-service-boundaries),
 and the key access and rotation requirements in
 [Dependency Security: Repository Integration Responsibilities](./dependency-security.md#repository-integration-responsibilities).
-On developer machines, use the Bitwarden Secrets Manager flow in
+On authorized-member machines, use the BWS-backed fnox flow in
 [Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
 Artifact repository managers and non-GitHub service clients must use the protected credential
 facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions
@@ -307,7 +333,12 @@ complementary evidence sources; neither proves the other integration path.
 
 ## Permission Management
 
-When adding or modifying workflows, contributors must:
+All PR authors, including external contributors and authorized Windlass members, are responsible for
+permission declarations in workflows they add or modify. Repository maintainers review those
+declarations and implement the required controls; repository maintainers and Windlass security
+owners administer protected settings and security exceptions within their respective scopes.
+
+When adding or modifying workflows, all PR authors must:
 
 1. **Explicit top-level permissions**: Set `permissions: {}` or minimal read-only permissions at the
    workflow level. This establishes a secure default that prevents accidental privilege escalation.
@@ -403,7 +434,7 @@ jobs:
 
 ## Release Artifact Integrity
 
-Release artifact provenance, SBOM attestations, linked artifacts uploads, and consumer verification
+Release artifact provenance, SBOM attestations, linked artifacts uploads, and artifact verification
 commands are documented in [Artifact Attestations](./artifact-attestations.md).
 
 Use this workflow hardening guide for GitHub Actions permissions, SHA-pinning, runner security, and

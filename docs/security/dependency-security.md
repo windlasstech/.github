@@ -4,6 +4,29 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+This page applies the
+[organization-wide audience and access model](../../SECURITY.md#audience-and-access-model) to
+dependency security. Contribution access is separate from build and administrative access:
+
+- **External contributors** may propose dependency manifests and lockfiles through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They receive no
+  StepSecurity dashboard access, BWS access, Secure Registry API keys, or other organization
+  secrets. The ability to contribute a dependency change does not grant access to the systems or
+  credentials used to build or verify it.
+- **Authorized Windlass members** use local BWS-backed fnox on authorized-member machines only when
+  explicitly provisioned. Organization membership alone does not grant that access.
+- **Repository maintainers** configure package-manager clients and repository routing, review
+  manifests and lockfiles, and verify Secure Registry Policy Evaluations. These responsibilities do
+  not transfer central policy or key ownership.
+- **Windlass security owners** own central Secure Registry policy in the StepSecurity dashboard and
+  the shared registry-key lifecycle in BWS, including issuance, rotation, canonical storage, and
+  access decisions.
+- **Trusted Windlass-managed CI jobs** are the only GitHub Actions jobs that receive the dedicated
+  CI machine-account credential for registry-key retrieval. Existing trusted-job and job-scoped
+  secret controls apply, and untrusted pull-request jobs receive no registry credential.
+
 All projects must commit dependency lockfiles to version control to ensure reproducible builds and
 enable security auditing.
 
@@ -198,8 +221,8 @@ Combine cooldowns with:
 
 ## Secure Registry
 
-Organization security owners must manage StepSecurity Secure Registry policies centrally in the
-StepSecurity dashboard. Organization security owners must define per-ecosystem controls, cooldown
+Windlass security owners must manage StepSecurity Secure Registry policies centrally in the
+StepSecurity dashboard. Windlass security owners must define per-ecosystem controls, cooldown
 periods, exemptions, block lists, and registry-specific settings. Control availability differs by
 ecosystem; consult the current official policy documentation before assuming that a control applies
 to a particular registry.
@@ -231,16 +254,17 @@ above. They do not replace or relax the organization baseline.
 
 ### Repository Integration Responsibilities
 
-Organization security owners must centrally manage organization-level dashboard policies. Manage the
+Windlass security owners must centrally manage organization-level dashboard policies. Manage the
 shared Secure Registry API key in BWS under the name `STEPSECURITY_REGISTRY_KEY`. Use one common API
 key for every Secure Registry-supported ecosystem. Repository maintainers must complete the
 repository/client integration for every supported ecosystem in use; they do not need to configure
 dashboard policies or register duplicate Secure Registry API-key credentials in GitHub:
 
-CI must use a dedicated machine account with read-only access only to the BWS project containing
-`STEPSECURITY_REGISTRY_KEY`. The native GitHub secret `BWS_ACCESS_TOKEN` must store only that
-machine account's CI bootstrap token at the appropriate organization, repository, or environment
-scope. It must not contain a copy of the registry API key and must never be a local developer token.
+Trusted Windlass-managed CI jobs must use a dedicated machine account with read-only access only to
+the BWS project containing `STEPSECURITY_REGISTRY_KEY`. The native GitHub secret `BWS_ACCESS_TOKEN`
+must store only that machine account's CI bootstrap token at the appropriate organization,
+repository, or environment scope. It must not contain a copy of the registry API key and must never
+be a local authorized-member token.
 
 All supported ecosystems can use the same CI/CD authentication and source-attribution pattern.
 Official npm CI examples illustrate this shared pattern rather than an npm-only limitation.
@@ -261,13 +285,17 @@ Package-manager registry configuration is ecosystem-specific.
      [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), not a GitHub
      registry-key secret or a key copied from the dashboard.
 3. Never commit the raw API key. Do not store duplicate Secure Registry API-key values in GitHub
-   Organization, repository, or environment secrets or in repository variables. Consumers must
-   retrieve `STEPSECURITY_REGISTRY_KEY` from BWS. BWS project access and the GitHub scope of
-   `BWS_ACCESS_TOKEN` together control availability. If a developer or workflow cannot access the
-   key, ask organization security owners for the required access rather than registering a
-   replacement. Organization security owners must manage primary and secondary key issuance and
-   rotation, and their canonical values must be maintained in BWS. On developer machines, use the
-   Bitwarden Secrets Manager flow in
+   Organization, repository, or environment secrets or in repository variables. Repository
+   maintainers must configure authorized clients to retrieve `STEPSECURITY_REGISTRY_KEY` from BWS.
+   Trusted Windlass-managed CI jobs must retrieve the key from BWS at runtime. BWS project access
+   and the GitHub scope of `BWS_ACCESS_TOKEN` together control availability. If an explicitly
+   provisioned authorized Windlass member cannot access the key, or a trusted Windlass-managed CI
+   job cannot retrieve it, escalate the access failure to Windlass security owners for the required
+   access rather than registering a replacement. External contributors must not seek duplicate
+   credentials; their access remains limited to the
+   [external contributor path](../../CONTRIBUTING.md#external-contributor-path). Windlass security
+   owners must manage primary and secondary key issuance and rotation, and their canonical values
+   must be maintained in BWS. On authorized-member machines, use the BWS-backed fnox flow in
    [Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
    Do not place the raw key into literal `.npmrc` or `.env` values, scripts, shell history, or
    manual environment assignments. Artifact repository managers and non-GitHub service clients must
@@ -275,10 +303,10 @@ Package-manager registry configuration is ecosystem-specific.
 4. Where egress filtering is used, allow `registry.stepsecurity.io` for clients or artifact
    repository managers that connect directly to Secure Registry. Allow Terraform archive hosts
    separately as described below.
-5. Configure source attribution where practical. Developer-machine and GitHub Actions identifiers
-   allow Policy Evaluations, Inventory, and Statistics to associate requests with a device or
-   workflow run. Attribution is optional for client operation; without it, requests still work but
-   have no configured source identifier.
+5. Configure source attribution where practical. Identifiers for authorized-member machines and
+   GitHub Actions runs allow Policy Evaluations, Inventory, and Statistics to associate requests
+   with a device or workflow run. Attribution is optional for client operation; without it, requests
+   still work but have no configured source identifier.
 
 ### Ecosystem-Specific Routing Requirements
 
@@ -293,9 +321,10 @@ tarball URLs in npm metadata can send the actual download directly to the public
 bypassing Secure Registry and its Policy Evaluations. Verify download entries, not just metadata
 requests.
 
-When npm authentication is required locally, `.npmrc` must contain only registry-scoped
-environment-variable references rather than literal tokens, as shown in
+When an explicitly provisioned authorized Windlass member requires npm authentication locally, that
+member must use the BWS-backed fnox configuration in
 [Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
+Do not place literal tokens in `.npmrc` or inject them into a persistent shell environment.
 
 #### Packagist (PHP)
 
@@ -334,7 +363,8 @@ enable or disable checksum verification. Leave this setting off unless build run
 
 ### Verification and Audit
 
-After initial onboarding and every subsequent routing change:
+Repository maintainers must perform the following verification after initial onboarding and every
+subsequent routing change:
 
 1. Resolve package metadata and perform an actual package download or installation.
 2. Open Policy Evaluations and filter by the expected ecosystem, package, and source.
