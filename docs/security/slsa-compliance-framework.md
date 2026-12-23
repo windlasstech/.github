@@ -4,6 +4,28 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+The [organization access model](../../SECURITY.md#audience-and-access-model) separates public
+verification, contribution, control implementation, policy governance, and trusted build execution:
+
+- **Public verifiers** may inspect source, releases, provenance, and policy evidence that Windlass
+  makes public. Public read access does not authorize protected-branch updates or establish trusted
+  release provenance.
+- **External contributors** may propose changes through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They cannot directly
+  update protected branches or independently establish trusted release provenance, and they receive
+  no release or signing credentials.
+- **Authorized members and reviewers** receive repository and review access only when explicitly
+  assigned. A reviewer must also be independent of the change to satisfy the implementation controls
+  below.
+- **Repository maintainers** implement source and build controls and document expected signer
+  workflows for their release-producing repositories.
+- **Windlass security owners** govern rulesets, SLSA policy, evidence requirements, and exceptions.
+- **Trusted Windlass-managed CI/release jobs** provide hosted-build and provenance evidence for
+  releases under job-scoped permissions. Contributor and maintainer workstations do not provide
+  trusted release provenance.
+
 This organization follows the [SLSA (Supply-chain Levels for Software Artifacts)](https://slsa.dev/)
 framework to ensure software supply chain security. SLSA provides a checklist of standards and
 controls to prevent tampering, improve integrity, and secure software packages.
@@ -83,9 +105,11 @@ the default state for software that does not follow the SLSA Build Track.
 
 ### Build L2: Hosted Build Platform
 
-- All production builds must run on hosted CI/CD platforms (GitHub Actions)
+- All release builds must run on approved, hosted Windlass-managed CI/CD platforms (GitHub Actions)
 - Provenance must be cryptographically signed by the build platform
-- No local/developer workstation builds for releases
+- Release builds must not run on local workstations. External contributors may run credential-free
+  local development builds and tests, but those builds are not trusted release builds and cannot
+  establish release provenance.
 
 ### Build L3: Hardened Builds
 
@@ -173,17 +197,18 @@ Implementation for this organization:
 
 - Repository rulesets protect `main` and release branches with required status checks
 - All PRs must pass CI checks (markdown lint, dependency review, scorecard) before merge
-- Reviewer requirements are enforced on protected branches when independent review is feasible
+- Reviewer requirements are enforced on protected branches when independent authorized reviewers are
+  available
 - Status checks include: OpenSSF Scorecard, Dependency Review, CodeQL, OSV Scanner
 - Branch protection requires signed commits
 - The organization documents all technical controls in this policy
 
 For a single-person organization, **Source L3 should be treated as a best-effort target rather than
 a guaranteed achievable level**. Repositories must follow Source L3 controls wherever feasible, but
-some controls depend on repository context and available trusted reviewers. In particular,
-independent human review is practical only when someone other than the last pusher can review the
-change; bot-authored PRs such as Dependabot updates may be easier to review independently than
-human-authored changes in a 1-person organization.
+some controls depend on repository context and available independent authorized reviewers. In
+particular, independent human review is practical only when an authorized reviewer other than the
+last pusher can review the change; bot-authored PRs such as Dependabot updates may be easier to
+review independently than human-authored changes in a 1-person organization.
 
 Practical implementation controls:
 
@@ -192,7 +217,8 @@ Practical implementation controls:
    - Require status checks to pass before merging
    - Require signed commits
    - Block force pushes
-   - Require pull request review when a trusted reviewer other than the last pusher is available
+   - Require pull request review when an independent authorized reviewer other than the last pusher
+     is available
    - For bot-authored PRs, such as Dependabot updates, perform human review before merging
 
 2. **Required status checks**
@@ -240,20 +266,23 @@ Achievability for this organization:
 While two-party review is not possible with one person, the following compensating controls reduce
 the risk of unilateral malicious changes:
 
-| Control                         | Purpose                        | Implementation                                                                                                       |
-| :------------------------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| **Review when feasible**        | Add independent human judgment | Require review by someone other than the last pusher whenever available; always review bot-authored PRs before merge |
-| **Self-review checklist**       | Force deliberate review        | Maintain a security checklist for cases where no independent reviewer is available                                   |
-| **Automated security scanning** | Detect malicious patterns      | CodeQL, Semgrep, or similar tools scanning for suspicious code                                                       |
-| **Immutable audit trail**       | Enable post-hoc investigation  | Signed commits + GitHub audit logs provide tamper-evident history                                                    |
-| **External monitoring**         | Detect unauthorized changes    | OpenSSF Scorecard monitors branch protection and signed commits                                                      |
-| **Artifact attestations**       | Verify build integrity         | All releases follow [artifact attestation requirements](./artifact-attestations.md)                                  |
+| Control                         | Purpose                        | Implementation                                                                                                                                  |
+| :------------------------------ | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Review when feasible**        | Add independent human judgment | Require review by an independent authorized reviewer other than the last pusher whenever available; always review bot-authored PRs before merge |
+| **Self-review checklist**       | Force deliberate review        | Maintain a security checklist for cases where no independent reviewer is available                                                              |
+| **Automated security scanning** | Detect malicious patterns      | CodeQL, Semgrep, or similar tools scanning for suspicious code                                                                                  |
+| **Immutable audit trail**       | Enable post-hoc investigation  | Signed commits + GitHub audit logs provide tamper-evident history                                                                               |
+| **External monitoring**         | Detect unauthorized changes    | OpenSSF Scorecard monitors branch protection and signed commits                                                                                 |
+| **Artifact attestations**       | Verify build integrity         | All releases follow [artifact attestation requirements](./artifact-attestations.md)                                                             |
 
-If the organization grows to multiple trusted contributors, the following steps enable Source L4:
+If the organization grows to include multiple trusted persons who can serve as independent
+authorized reviewers, the following steps enable Source L4:
 
-1. Add at least one additional trusted person with write access
+1. Add at least one additional trusted person with explicitly assigned write access and independent
+   reviewer authorization
 2. Configure branch protection to require 1 reviewer (GitHub minimum)
-3. Document the review policy requiring security-relevant review
+3. Document the review policy requiring security-relevant review by an independent authorized
+   reviewer
 4. Convert feasible Source L3 controls into enforced baseline requirements
 5. Update this policy to reflect the new achievable level
 

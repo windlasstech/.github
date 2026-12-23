@@ -4,6 +4,31 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+The [organization access model](../../SECURITY.md#audience-and-access-model) separates artifact
+verification, contribution, release administration, and release execution.
+
+This document uses **consumer** in the [SLSA sense](https://slsa.dev/spec/v1.2/terminology#roles): a
+party that uses software provided by a producer. A consumer may verify provenance directly or
+delegate verification to a separate **verifier**.
+
+- **Public artifact consumers and verifiers** need only public access to public artifacts and their
+  provenance, not Windlass-issued secrets. Private artifacts and their provenance retain separate
+  repository, registry, and release access requirements.
+- **External contributors** may propose changes through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path), but receive no
+  release or signing credentials and cannot grant release permissions to their own workflows.
+- **Authorized members and reviewers** receive repository and verification-evidence access only when
+  explicitly assigned. Membership or review access does not itself grant release, signing, registry,
+  or artifact-metadata permissions.
+- **Repository maintainers** design release and verification procedures and document the expected
+  signer workflows for their repositories.
+- **Windlass security owners** govern attestation policy, trust boundaries, and exceptions.
+- **Trusted Windlass-managed CI/release jobs** are the only actors that receive the job-scoped
+  signing, OIDC, attestation, registry, and artifact-metadata permissions required to publish a
+  release. These permissions are not general human privileges.
+
 All released artifacts that consumers run, install, deploy, or download must include
 cryptographically signed artifact attestations. Attestations establish provenance and integrity by
 linking the artifact to the repository, workflow, commit SHA, triggering event, build environment,
@@ -397,9 +422,10 @@ These modes apply only to `actions/attest` usage. SLSA GitHub Generator workflow
 
 ## Verification Expectations
 
-Consumers verify build provenance with `gh attestation verify`. For reusable workflow builders,
-verification policy should pin the expected signing workflow with `--signer-workflow`, and use
-`--signer-repo` when the reusable workflow lives in a separate repository.
+Consumers, or verifiers acting on their behalf, verify build provenance with
+`gh attestation verify`. For reusable workflow builders, verification policy should pin the expected
+signing workflow with `--signer-workflow`, and use `--signer-repo` when the reusable workflow lives
+in a separate repository.
 
 Verification confirms:
 
