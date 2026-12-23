@@ -1,0 +1,82 @@
+CONTRIBUTING.md
+  s_3567b708593b9e::t_05d73119c2e526 25
+  s_9eeb567922698a::t_7985c51a01c6be 35-42,49-58
+  s_9eeb567922698a::t_b9defe7b239c23 250-252
+  s_3567b708593b9e::t_b303c1ea7e4401 268
+  s_9eeb567922698a::t_1686de4f094dcf 278-279
+  s_3567b708593b9e::t_c78080c2a22479 43-47
+  s_9eeb567922698a::t_1ce67b8e2d23f4 87-88,95-97
+  s_3567b708593b9e::t_68f5912dfaa875 256-260
+  s_83ba84e9f417b5::t_364d3753f3a293 48
+  s_0e91ff6670ad73::t_e12b88835ca449 253,280
+SECURITY.md
+  s_df88008d9ad21a::t_7e19ff366e78ce 233-240,243-245,247-248
+  s_df88008d9ad21a::t_ee298a243367ba 163-169
+  s_df88008d9ad21a::t_d25ee61b8362a6 265-266
+  s_52ceb04dc5e605::t_63987852d10d32 249-252
+  s_3567b708593b9e::t_cc6639183ab3b7 19-21
+  s_3567b708593b9e::t_dbf7c82d38d6bb 257-258
+  s_3567b708593b9e::t_b9a6dcf6680e23 278
+  s_df88008d9ad21a::t_50c0817b052b7b 14-15
+  s_3567b708593b9e::t_302d6c4fd4d9ca 170-171
+  s_df88008d9ad21a::t_2e1d01164c7387 190-193,195-199,201-203
+  s_df88008d9ad21a::t_d36a1de2588127 13
+  s_df88008d9ad21a::t_26d25984880011 279
+  s_df88008d9ad21a::t_5ba6626e42fdff 7-12,16-18,22-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3bfad1f1581aed17c8dd614ca3aaaeb9bf111f6",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_52ceb04dc5e605": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d66296824ffeC8jz1Lvd2NCdf4",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_83ba84e9f417b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5bfb75e0ffe96jZN51rb2jo9y",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_9eeb567922698a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d62842ad0ffeWGPBRIKofAyAIQ",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_df88008d9ad21a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d62846448ffetUrC8Cya3kVNTq",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
