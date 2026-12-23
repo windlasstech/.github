@@ -4,6 +4,40 @@ Thank you for helping keep this project and its users safe. We take security ser
 document covers how to report vulnerabilities, what is in scope, and how the project's supply chain
 integrity works.
 
+## Audience and Access Model
+
+This public policy routes each audience to the requirements that apply to it:
+
+- **External contributors** are people contributing without explicitly provisioned Windlass internal
+  access. Follow the [external contributor path](./CONTRIBUTING.md#external-contributor-path).
+  Public contribution must not require Windlass-issued credentials, fnox, Bitwarden Secrets Manager
+  (BWS), or organization secrets. Credential-free contribution does not guarantee a credential-free
+  build in every repository; the external path explains repository-specific limitations.
+- **Vulnerability reporters** should use the private channels in
+  [Reporting a Vulnerability](#reporting-a-vulnerability). No Windlass credential is required to
+  report a vulnerability.
+- **Artifact consumers and verifiers** can follow [Verifying Artifacts](#verifying-artifacts).
+  Public artifact verification does not confer Windlass access. Private artifacts retain their
+  access and verification requirements.
+- **Authorized Windlass members** are explicitly provisioned for specific internal work. Access to
+  local secrets additionally requires approved local-secret access and devices.
+- **Repository maintainers** are authorized members responsible for repository settings and
+  repository/client integration within their assigned repositories.
+- **Windlass security owners** are authorized members responsible for organization security policy
+  and central controls, including Secure Registry policy.
+- **Trusted Windlass-managed CI jobs** are approved automation identities that receive only
+  task-scoped credentials through protected facilities.
+
+Organization membership alone does not grant every credential, repository, artifact, or internal
+resource. Windlass access is provisioned per role and task.
+
+For role-specific boundaries, see the audience and access models for
+[SLSA compliance](./docs/security/slsa-compliance-framework.md#audience-and-access-model),
+[workflow hardening](./docs/security/workflow-hardening.md#audience-and-access-model),
+[artifact attestations](./docs/security/artifact-attestations.md#audience-and-access-model),
+[dependency security](./docs/security/dependency-security.md#audience-and-access-model), and
+[secrets management](./docs/security/secrets-management.md#audience-and-access-model).
+
 ## Scope
 
 This policy applies to repositories under this organization.
@@ -126,11 +160,15 @@ the companion documents linked below.
   audit mode, with block-mode egress filtering recommended after baselining outbound destinations
 - StepSecurity Secure Registry policies for supported dependency ecosystems, with repository-level
   package-manager integration and Policy Evaluations verification
-- Local-development secrets use Bitwarden Secrets Manager (BWS) injection. Secrets needed only in
-  GitHub Actions default to native Organization, repository, or environment secrets; secrets shared
-  by local machines and CI may use BWS through the official `bitwarden/sm-action`. Shared-BWS
-  workflows use a dedicated CI machine-account token stored as a native GitHub `BWS_ACCESS_TOKEN`
-  secret, never a developer token; other CI/service platforms use their approved protected secret
+- Authorized Windlass members with approved local-secret access and approved devices use fnox backed
+  by Bitwarden Secrets Manager (BWS) for local-development secrets. External contributors need no
+  fnox or BWS to submit contributions. Prefer the verified credential proxy and sandbox flow; use
+  `fnox exec` only as a less-isolated, command-scoped fallback for trusted commands when that flow
+  is unavailable. Secrets needed only in GitHub Actions default to native Organization, repository,
+  or environment secrets; secrets shared by authorized members' approved local machines and CI may
+  use BWS through the official `bitwarden/sm-action`. Shared-BWS workflows use a dedicated CI
+  machine-account token stored as a native GitHub `BWS_ACCESS_TOKEN` secret, never an authorized
+  member's local bootstrap token; other CI/service platforms use their approved protected secret
   facilities
 - Lockfiles committed, dependency review, OSV scanning
 - Signed commits, protected branches, OIDC, release integrity
@@ -149,19 +187,20 @@ the companion documents linked below.
 
 ### Dependency Acquisition Integrity
 
-Organization security owners must manage StepSecurity Secure Registry policies centrally for
-supported package ecosystems. These policies apply only to package requests routed through Secure
-Registry. Saving the dashboard configuration does not by itself change package-manager behavior in
-developer environments or CI.
+Windlass security owners must manage StepSecurity Secure Registry policies centrally for supported
+package ecosystems. These policies apply only to package requests routed through Secure Registry.
+Saving the dashboard configuration does not by itself change package-manager behavior on authorized
+members' approved local machines or in CI.
 
-Repositories must configure the applicable package manager or artifact repository manager, protect
-registry credentials, permit required network destinations, and verify package resolution and
-download requests in Policy Evaluations. Secure Registry complements lockfiles, Dependabot
-cooldowns, install-time release-age gates, Dependency Review, and OSV Scanner; it does not replace
-them.
+Repository maintainers must configure the applicable package manager or artifact repository manager
+for repository and client integration, protect registry credentials, permit required network
+destinations, and verify package resolution and download requests in Policy Evaluations. Secure
+Registry complements lockfiles, Dependabot cooldowns, install-time release-age gates, Dependency
+Review, and OSV Scanner; it does not replace them.
 
-Manage the shared Secure Registry API key in BWS as `STEPSECURITY_REGISTRY_KEY` because local
-machines and CI both need it; retrieve it in GitHub Actions through the BWS integration.
+Manage the shared Secure Registry API key in BWS as `STEPSECURITY_REGISTRY_KEY` because authorized
+members' approved local machines and trusted Windlass-managed CI jobs both need it; retrieve it in
+GitHub Actions through the BWS integration.
 
 Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
 verification procedures are documented in
@@ -191,31 +230,40 @@ exists for a third-party action in use, the maintained replacement is preferred.
 
 ### Secrets Management
 
-Local developers must use Bitwarden Secrets Manager (BWS) to retrieve and inject secrets into
-trusted commands rather than placing literal values in environment assignments, `.npmrc` or `.env`
-files, scripts, or shell history. Use scoped machine accounts and projects with bounded token
-lifetimes.
+Authorized Windlass members with approved local-secret access and approved devices must use fnox
+backed by Bitwarden Secrets Manager (BWS) to make secrets available only to trusted commands.
+External contributors need no Windlass-issued credentials, fnox, BWS, or organization secrets to
+submit contributions. Prefer the verified credential proxy and sandbox flow for supported commands.
+When it cannot be used, use `fnox exec` only as a less-isolated, command-scoped fallback for trusted
+commands; do not export secrets into a persistent shell environment. Never place literal values in
+environment assignments, `.npmrc` or `.env` files, scripts, or shell history. Use scoped BWS machine
+accounts and projects with bounded token lifetimes.
 
 Secrets needed only in GitHub Actions must use native GitHub encrypted secrets at the narrowest
-appropriate Organization, repository, or environment scope by default. Secrets needed on both local
-machines and CI may be managed and retrieved through BWS. Other CI systems and service clients must
-use their approved protected secret facilities.
+appropriate Organization, repository, or environment scope by default. Secrets needed on both
+authorized members' approved local machines and CI may be managed and retrieved through BWS. Other
+CI systems and service clients must use their approved protected secret facilities.
 
-Local secret handling and CI/service boundaries are documented in
-[Secrets Management](./docs/security/secrets-management.md#ci-and-service-boundaries).
+Role and provisioning boundaries are documented in
+[Secrets Management: Audience and Access Model](./docs/security/secrets-management.md#audience-and-access-model).
+Local fnox configuration and execution are documented in
+[Secrets Management: Inject Secrets for Local Commands](./docs/security/secrets-management.md#inject-secrets-for-local-commands).
+CI and service boundaries are documented in
+[Secrets Management: CI and Service Boundaries](./docs/security/secrets-management.md#ci-and-service-boundaries).
 
 ### Release Integrity
 
 - **GPG-signed tags**: All release tags are GPG-signed annotated tags
-- **GPG-signed commits**: All commits on `main` must be GPG-signed (enforced by repository rulesets)
+- **Cryptographically signed commits**: All commits on `main` must be signed with GPG, SSH, or
+  Sigstore gitsign (enforced by repository rulesets)
 - **Linear history**: Squash-merge-only policy prevents history rewriting; force-push to `main` is
   blocked
 - **CI gate**: All required status checks must pass before any merge to `main`
 - **SLSA Build L3+ provenance**: Released artifacts should use SLSA GitHub Generator builders or
   reusable workflow based attestation to produce hardened Build L3+ provenance wherever feasible
 - **Baseline build provenance attestations**: If an L3+ path is not available for a repository yet,
-  released artifacts that consumers run, install, deploy, or download must still include signed
-  provenance attestations
+  released artifacts intended to be run, installed, deployed, or downloaded must still include
+  signed provenance attestations
 - **SBOM attestations and release assets**: Released binaries and container images must include
   signed SPDX and CycloneDX SBOM attestations when the build can generate them, and public releases
   should publish the same SBOM files as release assets
@@ -227,8 +275,8 @@ verification are documented in [Artifact Attestations](./docs/security/artifact-
 
 ## Verifying Artifacts
 
-Consumers can verify the authenticity, integrity, and provenance of artifacts from this organization
-using GitHub artifact attestations and SLSA provenance verification tools.
+Artifact consumers and verifiers can verify the authenticity, integrity, and provenance of artifacts
+from this organization using GitHub artifact attestations and SLSA provenance verification tools.
 
 Verification confirms:
 
