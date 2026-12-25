@@ -1,0 +1,22 @@
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_0d7ee000f01748 566-568
+docs/security/dependency-security.md
+  s_3567b708593b9e::t_0cfa9e8086b137 340-343
+  s_3567b708593b9e::t_62403f822adb90 460-464
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92f02b158b81c70cd64d9ae58978bd91964d0025",
+  "prompts": {},
+  "sessions": {
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
