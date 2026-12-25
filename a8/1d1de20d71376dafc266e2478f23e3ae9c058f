@@ -1,0 +1,96 @@
+docs/security/dev-machine-guard.md
+  s_3567b708593b9e::t_f1cc9b06589b9a 143-147,159-166
+  s_3567b708593b9e::t_94d1c134a938f1 1-17,20-33,38,45,52,68-74,108-110,113-142,148-158,167-188,202-203,206-214,216,220-221,224-228,233-243,246-337,345-398
+  s_3567b708593b9e::t_493d7359b4a281 189-201,204-205,215,217-219,222-223
+  s_3567b708593b9e::t_4e12a597ebb03b 82-83
+  s_3567b708593b9e::t_f0f20fc28d0b32 40-41,43-44,85-86,88-95
+  s_3567b708593b9e::t_800276c096d958 42
+  s_3567b708593b9e::t_85fe0ad2ae27f2 100-101
+  s_3567b708593b9e::t_0a26228577a85c 18-19,111-112,244-245
+  s_3567b708593b9e::t_c2e6c2e4c5d6ba 97-99,229-232,408-411
+  s_0573a064e495ec::t_c72b62d8257c21 413-418
+  s_3567b708593b9e::t_f804b5f1b81c88 87
+  s_3567b708593b9e::t_8f0602cfa66910 406-407
+  s_3567b708593b9e::t_812dcbc7882a51 338-344
+  s_3567b708593b9e::t_9bc14bf681fc0b 80-81,84,96,102
+  s_ac9f1665cdff5b::t_196ba12126eb0e 34-37,39,46-51,53-67,75-79,103-107,399-405,412,419-422
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_8cd07ee1f08dd5 345-346
+  s_54772f59ffd11f::t_ab7a30a2e18be2 77-89,95-104,123-128,130-132,136-140,142-145,149-152,154-156,167-168,178-179,186-187,190-194,196-198,210-214,272-275,277-280,284-286,294-298,300-301,304,307-309,317-318,322-325,331-335,337-340,350-352,356-377,381-382,388-391,395-404,408-413
+  s_3567b708593b9e::t_9458a4ef1bec64 161
+  s_3567b708593b9e::t_f0322d4be96c69 119-121
+  s_f57f55dc9d5045::t_fd6d5cdaa59a05 72,76,91,105-106,233,235-237,263-264,267,288,344,347,394
+  s_3567b708593b9e::t_ac35a5a58c9486 384-385
+  s_3567b708593b9e::t_a09cfa3fdc379a 202-205
+  s_3faeb0ae4a07d7::t_b8449890f7a3e4 225
+  s_3faeb0ae4a07d7::t_a2deb6fc8c62dc 327
+  s_3567b708593b9e::t_a353c531bdf596 157-159
+  s_3567b708593b9e::t_289521a7c0961b 221-222,240,243-244,251
+  s_3567b708593b9e::t_908fb8c5a2a024 39-44
+  s_3567b708593b9e::t_97893fbb02f7d7 206-208
+  s_3567b708593b9e::t_50329f851ca4b6 54-57
+  s_3567b708593b9e::t_e91762c5fbaf8f 16-17
+  s_3567b708593b9e::t_6e5f91a721ed66 18,37,46,52,66,75,93,134,147,163,165,200,282,315,320,342,354,379,386,393
+  s_3567b708593b9e::t_437be1d408d509 73-74
+  s_3567b708593b9e::t_f56ed31b226598 255
+  s_3567b708593b9e::t_130af723a25f67 7-15,19-36,38,45,47-51,53,58-65,67-71
+  s_3567b708593b9e::t_cbcd4decbe612b 270-271
+  s_3faeb0ae4a07d7::t_ec580584491fbf 224
+  s_f57f55dc9d5045::t_6b841c143bef0c 231-232
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a81d1de20d71376dafc266e2478f23e3ae9c058f",
+  "prompts": {},
+  "sessions": {
+    "s_0573a064e495ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5140095dffepZRZiC4OuDIwmw",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3faeb0ae4a07d7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d51c21355ffdlY0B6d8J95NgPN",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_54772f59ffd11f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d513f7e73ffePPP72y4gOxszsO",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_ac9f1665cdff5b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5140095dffepZRZiC4OuDIwmw",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_f57f55dc9d5045": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d513f7e73ffePPP72y4gOxszsO",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
