@@ -1,0 +1,21 @@
+fnox.toml
+  s_3567b708593b9e::t_35dc89b2789af5 18
+  s_3567b708593b9e::t_d7e5ce941975b6 17,19-20
+  s_3567b708593b9e::t_6465409cee1e3b 1-16,21-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bee5e114e132a97ff95bbabd8d5ad93ce9f7620f",
+  "prompts": {},
+  "sessions": {
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
