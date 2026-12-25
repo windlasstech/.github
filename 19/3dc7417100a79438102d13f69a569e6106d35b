@@ -1,0 +1,169 @@
+SECURITY.md
+  s_3567b708593b9e::t_2f6a58d3c233e4 212-216
+  s_3567b708593b9e::t_23b82adcb022c9 203-206
+  s_3567b708593b9e::t_3b7e22678ff3bc 210-211
+  s_7bdd2c1edfba62::t_36aacb819b4dab 208-209
+  s_7bdd2c1edfba62::t_659054bf8e1d33 217-218
+docs/security/dependency-security.md
+  s_a874aef9e256a8::t_1a4316f6e5beac 308-317,321-342,348,352-353,357-359,382
+  s_3567b708593b9e::t_cf6da90f2a4878 368-380
+  s_3567b708593b9e::t_f55a474f13565f 292-293
+  s_06abfe012e0238::t_c7a816eb9c7e1c 291
+  s_a874aef9e256a8::t_c6496413c69dfa 354-356,475-476,478-481
+  s_06abfe012e0238::t_0c2f7b8dacf260 454-456
+  s_3567b708593b9e::t_7cdd8a6b57c993 318-320
+  s_3567b708593b9e::t_bacea695d334c2 463-468
+  s_a874aef9e256a8::t_6eb2e9af82e1d9 458-461,473-474,477,482,489-490,492-495
+  s_06abfe012e0238::t_6690d2a1f3abdc 296-297
+  s_3567b708593b9e::t_e14b7a19053453 462
+  s_06abfe012e0238::t_26861dd18df3b5 349-351
+  s_a874aef9e256a8::t_3d934c3a52763c 367
+  s_3567b708593b9e::t_ce2311dc7a0790 491
+  s_3567b708593b9e::t_03175223c6e79d 265-268,294-295
+  s_3567b708593b9e::t_17fcedffda628f 345-347
+  s_3567b708593b9e::t_d8484a912e50b3 417-421
+  s_06abfe012e0238::t_5633e969272b84 343-344
+  s_06abfe012e0238::t_36f1086b2d1d83 387-388
+  s_3567b708593b9e::t_47bb99f02c9839 383-386,389-394
+  s_3567b708593b9e::t_838a2b47104082 360-366
+  s_3567b708593b9e::t_aee37348ef0269 264
+  s_3567b708593b9e::t_08c1bc1ad8bb4f 469-472
+  s_3567b708593b9e::t_3270e116fd1252 381
+  s_0e91ff6670ad73::t_1aab3f8c34422a 457
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_25425825c7bc48 712
+  s_3567b708593b9e::t_64f373de5efba4 304,311-316
+  s_3567b708593b9e::t_041d0427a560e9 493-497
+  s_3567b708593b9e::t_075bec2b71b499 474-476,547-549,556
+  s_3567b708593b9e::t_f1953fa357d813 405-427,429-430,432-438,555,557
+  s_3567b708593b9e::t_5881eeecce9392 486-492,498-503
+  s_3567b708593b9e::t_91491a85fdbab1 466-469,479-483
+  s_3567b708593b9e::t_297a7efc3ad412 428,431
+  s_3567b708593b9e::t_d0e1234f271334 268-269
+  s_3567b708593b9e::t_2331a912ed0fe2 325,329-330
+  s_3567b708593b9e::t_300b8f85b6b3cc 463
+  s_3567b708593b9e::t_32289b94c3550f 522
+  s_3567b708593b9e::t_855047a787de89 322
+  s_3567b708593b9e::t_39a592855c9e30 363-370
+  s_a6ca8e8f684dd4::t_814d6b06dbb9c1 737-738
+  s_3567b708593b9e::t_71bdc366581d87 552
+  s_3567b708593b9e::t_27aeba237322a7 739-740
+  s_3567b708593b9e::t_03175223c6e79d 252-253
+  s_3567b708593b9e::t_975b532aeb87f5 243
+  s_88518ffcfdbee6::t_a150ba1e050aba 632
+  s_3567b708593b9e::t_ba9141f1490e33 699
+  s_3567b708593b9e::t_3f56aacb5bc92a 731-733
+  s_88518ffcfdbee6::t_d752ee5f3a3079 517-520
+  s_3567b708593b9e::t_edd89d493528be 302-303,525-527,588-589,621-622
+  s_3567b708593b9e::t_e3689b0c412516 470
+  s_3567b708593b9e::t_e4d31554f477dc 217-220
+  s_3567b708593b9e::t_1608cb93f19049 580-581,586
+  s_a6ca8e8f684dd4::t_384f6783f41a3c 270-271
+  s_a6ca8e8f684dd4::t_6f0e7aa456e843 553,582,585,590-591,595-596
+  s_a6ca8e8f684dd4::t_c22bcbb6ad63b1 457
+  s_3567b708593b9e::t_9eb2952f0bc686 174-175
+  s_3567b708593b9e::t_d16f8174181e66 317-320,340-341,345-347
+  s_3567b708593b9e::t_be28a8d67fd532 539-544
+  s_3567b708593b9e::t_4d109118e03537 603
+  s_3567b708593b9e::t_0351c43954a24c 344,348-349
+  s_88518ffcfdbee6::t_ed3eccecadf721 321
+  s_a6ca8e8f684dd4::t_6b5fbb7a401c76 380,387,389,403-404,439-441,445,592
+  s_3567b708593b9e::t_ceb8527148f3a0 337,342
+  s_88518ffcfdbee6::t_f1d835b65f52f0 256,258
+  s_3567b708593b9e::t_cef593ec2b3a28 450
+  s_3567b708593b9e::t_4cd1c4a14e945f 650-652
+  s_3567b708593b9e::t_2202dc58a467e9 401-402
+  s_88518ffcfdbee6::t_40e18d874ae053 155
+  s_3567b708593b9e::t_d447aa5f58fae2 594
+  s_3567b708593b9e::t_43ddaa9cd514da 229,233
+  s_3567b708593b9e::t_aa76384f73dd55 297
+  s_3567b708593b9e::t_9af774f9f9bf80 215-216
+  s_3567b708593b9e::t_cb46cc386512d2 460-462
+  s_3567b708593b9e::t_853d2e3e4b5642 259-261
+  s_3567b708593b9e::t_9ba6fddbcc0340 298-300,328
+  s_3567b708593b9e::t_bacea695d334c2 254-255
+  s_3567b708593b9e::t_128b763e984d8c 559-579
+  s_3567b708593b9e::t_65d301e45dd304 464
+  s_3567b708593b9e::t_b12e72cae22981 597-598
+  s_3567b708593b9e::t_8344a6542dcf60 194
+  s_3567b708593b9e::t_587c4639e832c7 188-190
+  s_a6ca8e8f684dd4::t_66457b7bea24dd 583-584,587,599-600
+  s_3567b708593b9e::t_58d54ab82f88ea 458-459
+  s_3567b708593b9e::t_8ab91ced9236f1 619-620
+  s_3567b708593b9e::t_16337d5fa13db6 446-449,451-456
+  s_3567b708593b9e::t_a8f71bd4996da4 262-265,692-698,700-707
+  s_3567b708593b9e::t_dca2f2f8e76fe0 195-197
+  s_88518ffcfdbee6::t_d89854a33c4724 686
+  s_3567b708593b9e::t_e6cbf50a1be350 250-251
+  s_a6ca8e8f684dd4::t_d0dfd67f95b92c 272-276,442-444,514-515
+  s_3567b708593b9e::t_0fed891d667f4f 113-116
+  s_3567b708593b9e::t_865ed84216dd00 382-385,388,390-394,397-400
+  s_3567b708593b9e::t_3bab9671b0edb2 239
+  s_3567b708593b9e::t_bcecd6d13c644a 323-324,326-327,331-336,338,343
+  s_3567b708593b9e::t_91757878c040c9 266-267
+  s_0e91ff6670ad73::t_90e1ced78457c7 339,381,465,484,516,554,558,593
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "193dc7417100a79438102d13f69a569e6106d35b",
+  "prompts": {},
+  "sessions": {
+    "s_06abfe012e0238": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5719feb9ffd2L4q5gKgUS5cWp",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_7bdd2c1edfba62": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5776c3a4ffe3vgPyVN83mB0TC",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_88518ffcfdbee6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d571a2a70ffepzAFU7NoMmnUnt",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_a6ca8e8f684dd4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d577722b0ffetp0XJ1p21HBoB9",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_a874aef9e256a8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5776d938ffe6ohgO130Cy1XNy",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
