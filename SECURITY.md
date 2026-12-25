@@ -10,9 +10,10 @@ This public policy routes each audience to the requirements that apply to it:
 
 - **External contributors** are people contributing without explicitly provisioned Windlass internal
   access. Follow the [external contributor path](./CONTRIBUTING.md#external-contributor-path).
-  Public contribution must not require Windlass-issued credentials, fnox, Bitwarden Secrets Manager
-  (BWS), or organization secrets. Credential-free contribution does not guarantee a credential-free
-  build in every repository; the external path explains repository-specific limitations.
+  Public contribution must not require Windlass-issued credentials, Dev Machine Guard, fnox,
+  Bitwarden Secrets Manager (BWS), or organization secrets. Credential-free contribution does not
+  guarantee a credential-free build in every repository; the external path explains
+  repository-specific limitations.
 - **Vulnerability reporters** should use the private channels in
   [Reporting a Vulnerability](#reporting-a-vulnerability). No Windlass credential is required to
   report a vulnerability.
@@ -113,7 +114,7 @@ Please do not:
 ### Audit Logging
 
 - All workflow runs are logged via GitHub's audit log
-- Access to secrets is logged
+- BWS logs retrieval, not subsequent use of a credential or reads of local credential files
 - Deployment activity is tracked
 - StepSecurity Secure Registry Policy Evaluations record package requests that pass through the
   service, including policy outcomes and source attribution when configured
@@ -160,16 +161,11 @@ the companion documents linked below.
   audit mode, with block-mode egress filtering recommended after baselining outbound destinations
 - StepSecurity Secure Registry policies for supported dependency ecosystems, with repository-level
   package-manager integration and Policy Evaluations verification
-- Authorized Windlass members with approved local-secret access and approved devices use fnox backed
-  by Bitwarden Secrets Manager (BWS) for local-development secrets. External contributors need no
-  fnox or BWS to submit contributions. Prefer the verified credential proxy and sandbox flow; use
-  `fnox exec` only as a less-isolated, command-scoped fallback for trusted commands when that flow
-  is unavailable. Secrets needed only in GitHub Actions default to native Organization, repository,
-  or environment secrets; secrets shared by authorized members' approved local machines and CI may
-  use BWS through the official `bitwarden/sm-action`. Shared-BWS workflows use a dedicated CI
-  machine-account token stored as a native GitHub `BWS_ACCESS_TOKEN` secret, never an authorized
-  member's local bootstrap token; other CI/service platforms use their approved protected secret
-  facilities
+- Authorized members use
+  [Dev Machine Guard Package Config Policies](./docs/security/dev-machine-guard.md#package-config-policies)
+  for supported Secure Registry clients on approved devices. Trusted CI continues to use BWS.
+- [Secret risk tiers](./docs/security/secrets-management.md#risk-tiers) govern local delivery.
+  GitHub Actions-only secrets default to native GitHub encrypted secrets.
 - Lockfiles committed, dependency review, OSV scanning
 - Signed commits, protected branches, OIDC, release integrity
 - Build provenance and SBOM attestations for released artifacts
@@ -177,13 +173,14 @@ the companion documents linked below.
 
 ### Detailed Requirements
 
-| Topic                     | Companion document                                                                         |
-| :------------------------ | :----------------------------------------------------------------------------------------- |
-| SLSA compliance framework | [docs/security/slsa-compliance-framework.md](./docs/security/slsa-compliance-framework.md) |
-| Workflow hardening        | [docs/security/workflow-hardening.md](./docs/security/workflow-hardening.md)               |
-| Artifact attestations     | [docs/security/artifact-attestations.md](./docs/security/artifact-attestations.md)         |
-| Dependency security       | [docs/security/dependency-security.md](./docs/security/dependency-security.md)             |
-| Secrets management        | [docs/security/secrets-management.md](./docs/security/secrets-management.md)               |
+| Topic                                  | Companion document                                                                         |
+| :------------------------------------- | :----------------------------------------------------------------------------------------- |
+| SLSA compliance framework              | [docs/security/slsa-compliance-framework.md](./docs/security/slsa-compliance-framework.md) |
+| Workflow hardening                     | [docs/security/workflow-hardening.md](./docs/security/workflow-hardening.md)               |
+| Artifact attestations                  | [docs/security/artifact-attestations.md](./docs/security/artifact-attestations.md)         |
+| Dependency security                    | [docs/security/dependency-security.md](./docs/security/dependency-security.md)             |
+| Dev Machine Guard and package managers | [docs/security/dev-machine-guard.md](./docs/security/dev-machine-guard.md)                 |
+| Secrets management                     | [docs/security/secrets-management.md](./docs/security/secrets-management.md)               |
 
 ### Dependency Acquisition Integrity
 
@@ -198,24 +195,19 @@ destinations, and verify package resolution and download requests in Policy Eval
 Registry complements lockfiles, Dependabot cooldowns, install-time release-age gates, Dependency
 Review, and OSV Scanner; it does not replace them.
 
-Manage the shared Secure Registry API key in BWS as `STEPSECURITY_REGISTRY_KEY` because authorized
-members' approved local machines and trusted Windlass-managed CI jobs both need it; retrieve it in
-GitHub Actions through the BWS integration. Do not force Secure Registry selection through committed
-local client configuration. External contributors without per-user registry configuration retain
-their normal public sources; authorized members configure registry routing in trusted per-user
-locations.
+Do not force Secure Registry through committed client settings. External contributors retain their
+normal public sources. On approved devices, authorized members use native per-user settings for
+[Cargo and Terraform](./docs/security/dev-machine-guard.md#client-configuration) outside Dev Machine
+Guard policy coverage.
 
-For local Secure Registry access, each authorized member's approved local device must combine the
-runtime-retrieved shared key, the `::dev:` separator, and its own Dev Machine Guard
-`STEPSEC_DEVICE_ID` into its credential. The Device ID is nonsecret attribution metadata and may be
-persisted as a per-user environment setting for later shell sessions. Raw and combined credentials
-must never be written to package-manager configuration files. Verify the exact resolved Device ID
-before registry use and after identity changes, and do not run with a missing or mismatched value.
-This is an operational provisioning and audit requirement, not automatic client-side enforcement.
-The suffix provides attribution, not device authentication, and does not prove possession of a
-device. The operational rule is documented in
-[Secrets Management: Bind Credentials to the Approved Device](./docs/security/secrets-management.md#bind-credentials-to-the-approved-device).
-This local rule does not alter the trusted CI or external-contributor boundaries defined above.
+Windlass accepts literal device-suffixed credentials in approved per-user files for the
+[Low public-package read-only key](./docs/security/secrets-management.md#secure-registry-assessment).
+Follow the
+[Dev Machine Guard credential file lifecycle](./docs/security/dev-machine-guard.md#credential-file-lifecycle).
+Trusted CI retrieves `STEPSECURITY_REGISTRY_KEY` from BWS.
+
+Keep lockfiles committed and skip lifecycle scripts where supported. Run necessary reviewed scripts
+separately without access to registry credentials, including local credential files.
 
 Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
 verification procedures are documented in
@@ -245,25 +237,17 @@ exists for a third-party action in use, the maintained replacement is preferred.
 
 ### Secrets Management
 
-Authorized Windlass members with approved local-secret access and approved devices must use fnox
-backed by Bitwarden Secrets Manager (BWS) to make secrets available only to trusted commands.
-External contributors need no Windlass-issued credentials, fnox, BWS, or organization secrets to
-submit contributions. Prefer the verified credential proxy and sandbox flow for supported commands.
-When it cannot be used, use `fnox exec` only as a less-isolated, command-scoped fallback for trusted
-commands; do not export secrets into a persistent shell environment. Never place literal values in
-environment assignments, `.npmrc` or `.env` files, scripts, or shell history. Use scoped BWS machine
-accounts and projects with bounded token lifetimes.
+Apply the [secret risk tiers](./docs/security/secrets-management.md#risk-tiers) before choosing
+local delivery. Treat unclassified secrets as High. For BWS and fnox procedures, see
+[Secrets Management](./docs/security/secrets-management.md). Neither tool is required for local
+[Secure Registry access](./docs/security/dev-machine-guard.md). Never commit credentials.
 
 Secrets needed only in GitHub Actions must use native GitHub encrypted secrets at the narrowest
 appropriate Organization, repository, or environment scope by default. Secrets needed on both
 authorized members' approved local machines and CI may be managed and retrieved through BWS. Other
 CI systems and service clients must use their approved protected secret facilities.
 
-Role and provisioning boundaries are documented in
-[Secrets Management: Audience and Access Model](./docs/security/secrets-management.md#audience-and-access-model).
-Local fnox configuration and execution are documented in
-[Secrets Management: Inject Secrets for Local Commands](./docs/security/secrets-management.md#inject-secrets-for-local-commands).
-CI and service boundaries are documented in
+Use a dedicated CI machine account for BWS, never a member's local bootstrap token. See
 [Secrets Management: CI and Service Boundaries](./docs/security/secrets-management.md#ci-and-service-boundaries).
 
 ### Release Integrity
@@ -313,4 +297,5 @@ Detailed reference lists for each topic are available in the companion documents
 - [GitHub Actions and Step Security references](./docs/security/workflow-hardening.md#references)
 - [Artifact attestation references](./docs/security/artifact-attestations.md#references)
 - [Dependency security references](./docs/security/dependency-security.md#references)
+- [Dev Machine Guard and Package Manager Configuration](./docs/security/dev-machine-guard.md)
 - [Secrets management references](./docs/security/secrets-management.md#references)
