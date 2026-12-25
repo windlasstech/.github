@@ -200,7 +200,22 @@ Review, and OSV Scanner; it does not replace them.
 
 Manage the shared Secure Registry API key in BWS as `STEPSECURITY_REGISTRY_KEY` because authorized
 members' approved local machines and trusted Windlass-managed CI jobs both need it; retrieve it in
-GitHub Actions through the BWS integration.
+GitHub Actions through the BWS integration. Do not force Secure Registry selection through committed
+local client configuration. External contributors without per-user registry configuration retain
+their normal public sources; authorized members configure registry routing in trusted per-user
+locations.
+
+For local Secure Registry access, each authorized member's approved local device must combine the
+runtime-retrieved shared key, the `::dev:` separator, and its own Dev Machine Guard
+`STEPSEC_DEVICE_ID` into its credential. The Device ID is nonsecret attribution metadata and may be
+persisted as a per-user environment setting for later shell sessions. Raw and combined credentials
+must never be written to package-manager configuration files. Verify the exact resolved Device ID
+before registry use and after identity changes, and do not run with a missing or mismatched value.
+This is an operational provisioning and audit requirement, not automatic client-side enforcement.
+The suffix provides attribution, not device authentication, and does not prove possession of a
+device. The operational rule is documented in
+[Secrets Management: Bind Credentials to the Approved Device](./docs/security/secrets-management.md#bind-credentials-to-the-approved-device).
+This local rule does not alter the trusted CI or external-contributor boundaries defined above.
 
 Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
 verification procedures are documented in
