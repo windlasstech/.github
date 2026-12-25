@@ -1,0 +1,52 @@
+docs/security/workflow-hardening.md
+  s_bdec91341ee0ca::t_58f785a13e0403 205-207,212,214,220,478
+  s_3567b708593b9e::t_3b2f59c6da61db 215-217
+  s_3567b708593b9e::t_0a26228577a85c 218-219
+docs/security/dependency-security.md
+  s_f51621a864ba6a::t_994189a4ad24d9 56-57
+  s_3567b708593b9e::t_0a26228577a85c 291-293
+  s_0f78c72ca7d8dc::t_4c52b0218c049b 18-19,232-234,260-271,280-283,287-290,294-301,368-371,378-388,393-394,405-406
+  s_3567b708593b9e::t_f0f20fc28d0b32 302-303,305-313
+  s_3567b708593b9e::t_4f71ac726f9de7 374
+  s_3567b708593b9e::t_a683a0c7bb4c89 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e2a1fbcee5140b05cc807c9c702e2306b285347",
+  "prompts": {},
+  "sessions": {
+    "s_0f78c72ca7d8dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d513fb669ffdL7eUEi66Zqr31A",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_bdec91341ee0ca": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d513f6047ffeyIiV5vk41BLibX",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_f51621a864ba6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d51c1bc5effdQez7pm4BbykwjE",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
