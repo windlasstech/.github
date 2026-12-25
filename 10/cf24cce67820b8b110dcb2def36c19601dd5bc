@@ -1,0 +1,27 @@
+docs/security/package-manager-configuration.md
+  s_3567b708593b9e::t_aa6c354c56164c 102-105
+  s_3567b708593b9e::t_8c6aec5d740014 96-97,100-101
+  s_3567b708593b9e::t_2d3a7ccb9cf089 86
+  s_3567b708593b9e::t_7c3888b4b1a2bb 3
+  s_3567b708593b9e::t_67310d43a1e81d 19-21,24-25
+  s_3567b708593b9e::t_3fc8601ef0d7db 6-8,132-134
+  s_3567b708593b9e::t_c2fe4b8598d43e 38-39,42-46
+  s_3567b708593b9e::t_0a3d9b69a0a366 87-90
+  s_3567b708593b9e::t_6ebf926851c55c 1-2,4-5,9-18,22-23,26-37,40-41,47-85,91-95,98-99,106-131,135-285
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10cf24cce67820b8b110dcb2def36c19601dd5bc",
+  "prompts": {},
+  "sessions": {
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
