@@ -4,67 +4,106 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
-## Audience and Access Model
+This guide classifies credentials for every delivery mechanism, including native per-user
+configuration, Dev Machine Guard, Bitwarden Secrets Manager (BWS), fnox, CI and service clients, and
+artifact repository managers. It then provides the operational procedures for High and Moderate
+secrets in BWS and fnox. The CI and service boundaries apply independently of local delivery.
 
-- **Everyone, including external contributors:** Follow the repository contribution and security
-  policies. External contributors use the
-  [external contributor path](../../CONTRIBUTING.md#external-contributor-path), receive no BWS
-  access token or other bootstrap token and no Organization secrets, and do not need fnox to
-  contribute. A contribution workflow is not a promise of credential-free builds, including
-  production builds. Builds that require protected credentials remain restricted to authorized
-  members or trusted Windlass-managed CI jobs.
-- **Authorized Windlass members:** Only explicitly provisioned members with approved local-secret
-  access are authorized members for this policy. They may use BWS and fnox on approved devices,
-  within their granted project scope.
-- **Repository maintainers:** Maintainers review repository changes and coordinate access requests.
-  Windlass membership or repository maintainership alone does not grant every credential or any BWS
-  project access.
-- **Windlass security owners:** Security owners own this policy and secret-access approvals.
-  Explicitly authorized secret administrators may perform delegated secret administration.
-- **Trusted Windlass-managed CI jobs:** These jobs receive only task-required credentials through
-  the CI boundaries below. They never inherit an authorized member's local bootstrap token.
+**Treat unclassified secrets as High.** Classify a credential by what an unauthorized holder could
+do, not by what the usual command does. These local protections apply only to authorized members
+with approved local-secret access and devices.
 
-The broader [SECURITY access model](../../SECURITY.md#audience-and-access-model) applies alongside
-these role boundaries.
+## Risk Classification and Acceptance
 
-Only authorized Windlass members with approved local-secret access use BWS and fnox for local
-development on approved devices. Windlass uses BWS for selected secrets shared between those devices
-and trusted Windlass-managed CI jobs. For local development, fnox retrieves BWS values through a
-keychain-backed bootstrap credential. The preferred registry-command path is the fnox credential
-proxy with its OS sandbox, with process-scoped `fnox exec` as the fallback for trusted commands.
-This page is the canonical policy for local secret handling and CI secret storage and access
-boundaries.
+### Assessment Factors
 
-## Scope
+Record the owner, effective permissions, affected consumers, tier and rationale without recording
+the value. Use the highest credible impact across privileges, data sensitivity and affected systems.
 
-This policy covers approved devices used by authorized Windlass members and the trusted commands
-that run on them, together with trusted Windlass-managed CI jobs and service storage and access
-boundaries. Retrieve downstream secrets, such as package registry tokens, from BWS. Do not activate
-secrets in the interactive shell. Local fnox use by an authorized member does not change CI
-authentication, storage, or access boundaries.
+| Factor                   | What to check                                                                  |
+| :----------------------- | :----------------------------------------------------------------------------- |
+| Privileges               | Can the holder read private data, publish, deploy, administer, or sign?        |
+| Data confidentiality     | Would disclosure expose private packages, source code, or customer records?    |
+| Blast radius             | Which users, devices, repositories, ecosystems, and CI jobs share the value?   |
+| Exploitability           | Can anyone replay it, or is another independent control required?              |
+| Audit detectability      | Which misuse is logged? Can the caller supply or falsify attribution?          |
+| Revocation and rotation  | How long and disruptive is invalidation and replacement for every consumer?    |
+| Access frequency         | Is access occasional or part of routine development?                           |
+| Adoption/bypass friction | Could manual steps encourage copying credentials or bypassing approved routes? |
 
-## CI and Service Boundaries
+Easy replay, weak detection or costly recovery can justify a higher tier. Consider access frequency
+and friction only when choosing delivery **after classification**. Frequent use never lowers risk.
 
-Secrets needed only in GitHub Actions default to native GitHub encrypted secrets at the appropriate
-Organization, repository, or environment scope. Use Organization secrets for approved shared
-credentials, repository secrets for repository-specific credentials, and environment secrets when
-environment protection rules or approval boundaries are needed. Restrict each Organization secret to
-selected repositories that need it, and expose secrets only in jobs that need them. Secrets needed
-on both local machines and CI may be managed in BWS and retrieved in CI using the official
-`bitwarden/sm-action`. Other CI systems and service clients must use their approved protected secret
-facilities.
+### Risk Tiers
 
-A shared-BWS workflow must use a dedicated CI machine account with read-only access only to the BWS
-projects it requires. Store its access token as a native GitHub encrypted secret named
-`BWS_ACCESS_TOKEN` at the narrowest appropriate Organization, repository, or environment scope. This
-token is only the integration's BWS bootstrap credential; it is not a copy of a downstream secret.
-Never reuse or copy an authorized Windlass member's local bootstrap token into CI. The authorized
-member's local token bootstrap and shell handling guidance in
-[Bootstrap Authentication](#bootstrap-authentication) and
-[Token Lifecycle and CLI State](#token-lifecycle-and-cli-state) is separate and does not authorize
-CI token reuse.
+| Classification          | Example impact                                        | Local protection                                                                                       |
+| :---------------------- | :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| High                    | Production writes, signing or sensitive data exposure | Isolation-first: keep the credential outside the consuming process wherever possible.                  |
+| Moderate                | Limited changes to one test environment               | Command-scoped: supply only what a trusted command needs and account for its children.                 |
+| Low                     | Limited misuse of a public read service               | Allow native managed configuration or literal per-user credentials only with explicit risk acceptance. |
+| Nonsecret configuration | Attribution metadata that grants no access            | Persist as needed and verify integrity separately.                                                     |
 
-Use the pinned official action to retrieve shared BWS secrets in a trusted GitHub Actions job:
+### Low-Risk Local Persistence Boundary
+
+Windlass security owners must accept the specific credential, storage locations and residual
+exposure. A Low rating alone does not authorize persistence. Restrict files to the approved user;
+this does not isolate the value from other processes running as that user. Never commit credentials.
+
+### Secure Registry Assessment
+
+**`STEPSECURITY_REGISTRY_KEY` is Low.** It permits read-only access to public packages and grants no
+dashboard, policy management, write, publish or private-package access. Frequent use favors native
+configuration. Windlass accepts literal device-suffixed credentials in approved per-user files and
+the following residual risks:
+
+- Same-user processes can read and copy the plaintext credential.
+- A copied key can generate unauthorized or excessive traffic and pollute audit records. Clients
+  supply attribution, so the records cannot prove device identity.
+- Approved devices and trusted CI share the key and must coordinate rotation.
+
+See [Dev Machine Guard](./dev-machine-guard.md) for configuration, identity checks and recovery.
+
+### Revocation, Rotation, and Reassessment
+
+On suspected exposure, stop use, notify the owner and revoke the credential at its issuer. Verify
+replacement across authorized consumers and confirm the old value no longer works. Reassess after
+incidents or changes to scope, consumers, detection or recovery. If the assessment no longer holds,
+withdraw persistence approval and treat the credential as High pending review.
+
+## Access and Delivery Boundaries
+
+### Audience and Access Model
+
+- **External contributors** follow the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They need no fnox
+  setup and receive no BWS access token, other bootstrap token, or Organization secrets. Builds that
+  require protected credentials remain restricted to authorized members or trusted Windlass-managed
+  CI jobs.
+- **Authorized Windlass members** may use BWS and fnox only on approved devices and within
+  explicitly granted project scopes.
+- **Repository maintainers** review changes and coordinate access requests. Membership or
+  maintainership alone grants no credential or BWS project access.
+- **Windlass security owners** approve access and may delegate secret administration to explicitly
+  authorized administrators.
+- **Trusted Windlass-managed CI jobs** receive only task-required credentials, never a member's
+  local bootstrap token.
+
+The [organization access model](../../SECURITY.md#audience-and-access-model) also applies.
+
+### CI and Service Boundaries
+
+Default to native GitHub encrypted secrets for credentials needed only in GitHub Actions. Restrict
+shared Organization secrets to selected repositories, use repository secrets for repository-specific
+credentials, and use environment secrets for protection rules or approval gates. Expose each secret
+only to jobs that need it. Other CI systems and service clients must use their approved protected
+secret facilities.
+
+For secrets shared between local devices and trusted CI, use a dedicated CI machine account with
+read-only access only to the required BWS projects. Store its bootstrap token as a native GitHub
+encrypted secret named `BWS_ACCESS_TOKEN` at the narrowest appropriate scope. Never copy a member's
+local token into CI or use a downstream credential as the bootstrap token.
+
+Retrieve shared values with the pinned official action in a trusted job:
 
 ```yaml
 - name: Retrieve shared secrets from BWS
@@ -77,58 +116,56 @@ Use the pinned official action to retrieve shared BWS secrets in a trusted GitHu
     set_env: true
 ```
 
-Windlass uses the Bitwarden EU cloud at `https://vault.bitwarden.eu`, so every `sm-action`
-invocation must explicitly set `cloud_region: eu`. Upstream `sm-action` defaults `cloud_region` to
-`us`; do not rely on that default. Do not set `base_url` to the EU cloud vault URL because
-`base_url`, `identity_url`, and `api_url` are endpoint overrides for self-hosted installations, not
-for EU cloud selection.
+Windlass uses the Bitwarden EU cloud at `https://vault.bitwarden.eu`. Always specify
+`cloud_region: eu`; the default is `us`. Do not use the self-hosted `base_url`, `identity_url`, or
+`api_url` overrides to select the EU cloud.
 
-The `access_token` and `secrets` inputs are required. Set `access_token` to the dedicated CI machine
-account's `BWS_ACCESS_TOKEN`. In `secrets`, each `<BWS_SECRET_UUID> > ENV_NAME` line maps the BWS
-secret with that UUID to the named environment variable. The `set_env` input defaults to `true` but
-is explicit in this example: retrieved values become masked environment variables for later steps in
-the same job. The action also exposes each retrieved value as a step output.
+Both `access_token` and `secrets` are required. Each mapping selects a secret by UUID. With
+`set_env: true`, later steps in the same job receive masked environment variables. The action also
+exposes step outputs. Masking only redacts logs. Minimize subsequent steps and never expose
+credentials to untrusted pull-request code, logs, artifacts, repository files, or other persistent
+storage. If a client requires a temporary credential file on an ephemeral runner, restrict it to
+that runner and remove it in an `if: always()` cleanup step.
 
-Masking is only log redaction, not a security boundary. Retrieve shared secrets only in trusted
-jobs, minimize the later code that runs in those jobs, never print values or write them to logs,
-artifacts, repository files, or other persistent locations, and do not expose them to untrusted
-pull-request code. If a client requires a temporary credential file on an ephemeral runner, restrict
-it to that runner and remove it with an `if: always()` cleanup step.
+Preserve authentication, routing, verification, and [workflow hardening](./workflow-hardening.md)
+controls. For block-mode egress, determine the required Bitwarden endpoints from the pinned action's
+configuration and audit telemetry before adding them to the allow-list.
 
-Where block-mode egress filtering is used, its allow-list must include the Bitwarden service
-endpoints required by the pinned action. Determine the required endpoints from the action's official
-configuration and audit telemetry; do not assume hostnames.
+### Local Secret Handling
 
-Using BWS for shared local and CI secrets does not relax CI authentication requirements, routing,
-verification, or other workflow controls.
+Never put literal High or Moderate secrets in configuration files, `.env` files, shell profiles,
+scripts, documentation, shell history, or command arguments. Do not manually assign them to
+environment variables, print them, log them, or write them to repository files, even ignored ones.
+List names only in `.env.example`. Check dotenv precedence so files cannot override injected values
+or redirect credentials.
 
-## Local Secret Handling
+Use fnox's built-in `bitwarden-sm` provider, not custom helpers or direnv scripts. Neither High nor
+Moderate secrets are eligible for shell activation. Start enrollment and every command in a clean
+shell without inherited `FNOX_BWS_ACCESS_TOKEN`, `BWS_ACCESS_TOKEN`, or downstream credentials. fnox
+does not clear inherited values.
 
-Do not place literal secret values in `.npmrc`, `.env`, shell profiles, scripts, documentation,
-shell history, or command arguments. Do not manually assign downstream secret values to environment
-variables. Do not write retrieved values to repository files, even ignored files, or print or log
-them. `.env.example` may list required variable names without values, but do not generate real
-`.env` files.
+### Machine Accounts and Project Access
 
-Use fnox for local secret retrieval and delivery through its built-in `bitwarden-sm` provider. Do
-not create a custom BWS helper or use direnv `.envrc` files for this flow. jq is not required. The
-only interactive value entry in the default flow is the hidden fnox prompt for the per-device BWS
-bootstrap token described below.
+Provision a separate least-privilege machine account and token for each authorized user's approved
+device and each workload. Never share accounts across users, devices, or CI. Shared accounts prevent
+individual attribution. Grant read-only access only to required projects. Reserve writes for
+approved administration.
 
-Applications may read the process environment. With `fnox exec`, the selected command receives the
-actual downstream token. With the credential proxy, it receives only a generated placeholder and
-fnox inserts the real token into an approved outbound request. If an application loads dotenv files,
-verify merge order and precedence so a file cannot override injected values or redirect credentials.
+Separate projects by access needs. The provider runs `bws secret list <project_id>` and matches key
+names locally, not by secret UUID. Treat the entire response as sensitive. Keep unrelated secrets
+out of each project and use unique key names because the first match wins. Device and CI accounts
+may read the same Secure Registry project because both need the same downstream key. Sharing that
+project does not permit sharing the machine account or bootstrap token: each device and workload
+must retain its own account and token.
 
-## Bootstrap Authentication
+## Local Secret Operations
 
-### Install fnox and the provider CLI
+### Bootstrap Authentication
 
-Each authorized Windlass member with approved local-secret access installs fnox for their own OS
-user on each approved machine. This per-user, per-machine installation is the sole supported model.
-It is not system-wide, is not installed for all accounts, and is not project-local.
+#### Install fnox and the provider CLI
 
-The global `~/.config/mise/config.toml` must contain this fnox configuration:
+For High or Moderate access, install fnox per OS user on each approved machine, not system-wide or
+in the project. Set the following in the user's global `~/.config/mise/config.toml`:
 
 ```toml
 [settings]
@@ -138,588 +175,247 @@ minimum_release_age = "7d"
 fnox = { version = "latest", auto_update = true }
 ```
 
-Install fnox and validate the effective configuration and local installation:
+Install the official `bws` CLI on a trusted `PATH`, configure it for Windlass's Bitwarden EU
+service, and verify the effective setup before enrollment:
 
 ```sh
 mise install fnox@latest
 mise config explain
 mise ls --current
 mise doctor
-```
-
-`auto_update = true` is honored only for tools in the global mise configuration. The
-`tool_update.check_duration` interval determines when a check is due. Due checks run on shim or
-`mise exec` launch and at activated-shell prompts; mise tasks do not trigger them. Offline, CI, and
-locked operation do not auto-update.
-
-The `7d` minimum release age filters moving `latest` releases. It is an eligibility delay, not a
-guarantee that a release will be installed exactly seven days later or a safety verdict. Windlass
-requires `7d` rather than the mise default of 24h.
-
-A failed or offline update warns and runs the installed version; background errors are visible in
-`mise doctor`. This availability fallback is not authorization for secret-bearing fnox use. If the
-installed version is revoked, known-vulnerable, or otherwise disallowed, stop that use until fnox is
-updated to an allowed version.
-
-For an emergency security update, a Windlass security owner must explicitly approve this one-command
-exception:
-
-```sh
-mise upgrade --minimum-release-age 0s fnox
-```
-
-Do not turn the exception into a global `0s` setting or a permanent cooldown exclusion. The
-persistent configuration remains `latest`, `auto_update = true`, and `7d`.
-
-The official `bws` CLI must be on a trusted `PATH` for the built-in `bitwarden-sm` provider. Verify
-both CLIs before enrollment:
-
-```sh
 fnox --version
 bws --version
 ```
 
-Keep provider CLIs and any fnox plugins under the same review and update controls as fnox itself.
+Global auto-update checks run when due on shim or `mise exec` launch and at mise shell prompts, not
+on mise tasks or during offline, CI, or locked operation. The seven-day delay filters releases; it
+does not guarantee an update or establish safety. Check `mise doctor` for failures. Stop secret use
+if the installed version is revoked, vulnerable, or disallowed. Apply the same review and update
+controls to provider CLIs and plugins.
 
-### Review the committed configuration
+Only with explicit security-owner approval for an emergency update, run
+`mise upgrade --minimum-release-age 0s fnox` once. Never change the persistent cooldown or add a
+permanent exclusion.
 
-Participating repositories commit a reviewed `fnox.toml` at the repository root. Following
-[fnox's guidance for using an existing vault](https://fnox.jdx.dev/guide/existing-vault.html), the
-file contains provider, project, item, and field references plus non-secret configuration only,
-never secret values. Authorized members use their approved per-device credentials and run explicit
-fnox commands from the repository root with default configuration discovery. Automatic discovery for
-these explicit commands is allowed, but Windlass's prohibition on fnox shell activation for Windlass
-secrets remains.
+#### Review the committed configuration
 
-CODEOWNERS and pull-request review are organizational change controls, not a fnox-enforced
-content-revision approval gate, runtime approval mechanism, or sandbox. Members must use trusted
-reviewed checkouts and review the current working tree plus every loaded layer, import, provider,
-plugin, and rule before secret use.
+The following examples are non-operational templates for participating repositories that handle High
+or Moderate secrets. This repository currently has no root `fnox.toml` because no such local secrets
+are configured here. A participating repository commits a reviewed root `fnox.toml` with references
+and nonsecret settings only; do not treat this guide as requiring that file where none is needed.
+Before resolving secrets, review the checkout, working tree, and all loaded files, imports,
+providers, plugins, and rules. CODEOWNERS and pull-request review do not enforce runtime approval or
+provide isolation.
 
-Default discovery merges the global `$FNOX_CONFIG_DIR/config.toml` (default
-`~/.config/fnox/config.toml`), parent-directory and current-directory configs, the active
-`fnox.<profile>.toml` files, `fnox.local.toml`, and imports. Later and closer layers override
-earlier ones; within a directory, local overrides take precedence over profiles and the base config.
-The committed file is not the only loaded layer.
-
-From the repository root, inspect the configuration and effective proxy rules:
+Check the global `$FNOX_CONFIG_DIR/config.toml` (default `~/.config/fnox/config.toml`), parent and
+current directories, `fnox.<profile>.toml`, `fnox.local.toml`, and imports. Later and closer layers
+can override earlier ones; local overrides take precedence over profiles and base configuration.
+From the reviewed repository root, list loaded files and validate effective proxy rules without
+resolving secrets:
 
 ```sh
 fnox config-files
 fnox proxy rules
 ```
 
-The first command shows the loaded set. The second validates effective proxy rules without resolving
-secrets.
-
-The repository-root `fnox.toml` is the operational configuration for this repository. The following
-is a non-operational starting template for other repositories, not a second canonical copy that must
-match this repository's paths or rules. Replace only the documented placeholders through the
-approved review flow and commit the reviewed result as `fnox.toml` at that repository's root. The
-built-in BWS provider uses the dedicated Windlass registry project below; its project ID is a
-non-secret identifier. Use a separate configuration for each narrow registry scope:
+Use only the template for the secret's tier, replacing placeholders with reviewed references rather
+than credentials. For Moderate command-scoped delivery:
 
 ```toml
+env = "exec"
+
 [providers.keychain]
 type = "keychain"
 service = "com.windlasstech.bws"
 
 [providers.bws]
 type = "bitwarden-sm"
-project_id = "20977823-c2c1-4665-91c2-b52a011ab6be"
+project_id = "<BWS_PROJECT_ID>"
 
 [secrets]
 BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
-STEPSECURITY_REGISTRY_KEY = { provider = "bws", value = "STEPSECURITY_REGISTRY_KEY", if_missing = "error", env = "exec" }
+MODERATE_TOKEN = { provider = "bws", value = "<MODERATE_BWS_KEY>", if_missing = "error" }
+```
+
+For High isolation-first delivery:
+
+```toml
+env = "exec"
+
+[providers.keychain]
+type = "keychain"
+service = "com.windlasstech.bws"
+
+[providers.bws]
+type = "bitwarden-sm"
+project_id = "<BWS_PROJECT_ID>"
+
+[secrets]
+BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
+HIGH_TOKEN = { provider = "bws", value = "<HIGH_BWS_KEY>", if_missing = "error", env = false }
 
 [proxy]
 egress = "strict"
 sandbox = true
 audit = true
-sandbox_allow_read = ["~/.npmrc"]
-sandbox_allow_write = ["~/.npm"]
 
 [[proxy.rules]]
-secret = "STEPSECURITY_REGISTRY_KEY"
-domain = "<APPROVED_REGISTRY_HOST>"
+secret = "HIGH_TOKEN"
+domain = "<APPROVED_SERVICE_HOST>"
 header = "authorization"
 methods = ["GET"]
-# Deliberately no paths: scoped npm metadata contains encoded slashes.
+paths = ["/<APPROVED_PATH>"]
 ```
 
-The built-in provider invokes `bws` with the configured project and matches the returned BWS key
-name `STEPSECURITY_REGISTRY_KEY`; the provider `value` is a key name, not a secret UUID. It reads
-`FNOX_BWS_ACCESS_TOKEN` first and then `BWS_ACCESS_TOKEN`, passing the selected token to `bws`. When
-proxy or exec resolves the registry secret, fnox also resolves its configured keychain-backed
-`BWS_ACCESS_TOKEN` dependency before invoking the BWS provider. Do not use inherited BWS
-credentials; an ambient token could otherwise bypass this reviewed chain.
+Keep `env = "exec"` for Moderate secrets. The High downstream entry has `env = false`, excluding it
+from exec and shell injection while allowing its independently named proxy rule to resolve it. Never
+select a High secret for exec. Keep the High-risk `BWS_ACCESS_TOKEN` provider-only with
+`env = false`. fnox resolves it from the keychain for `bws`. The provider checks
+`FNOX_BWS_ACCESS_TOKEN` before `BWS_ACCESS_TOKEN`, so inherited tokens can bypass the reviewed
+lookup.
 
-`BWS_ACCESS_TOKEN` has `env = false`, so it remains a provider dependency and is not injected into
-`fnox exec` or proxy children. The template does not inject `FNOX_BWS_ACCESS_TOKEN` into those
-children either. `STEPSECURITY_REGISTRY_KEY` is the only fnox secret name for the BWS registry key.
-Client-specific environment names used by proxy rules or exec adapters are delivery names, not
-additional fnox secrets or BWS entries. Its `env = "exec"` setting permits process-scoped exec
-injection without shell activation or ordinary export. Do not add a device suffix to the stored
-secret. Every required secret has `if_missing = "error"`. The operational commands also pass the
-global `--if-missing error` flag before `proxy run` or `exec`; the explicit flag takes precedence
-over `FNOX_IF_MISSING`.
+Require `if_missing = "error"` and explicit `--if-missing error`. Do not override with
+`FNOX_IF_MISSING`, defaults, fallbacks, or pending-only declarations. A pending proxy secret can
+allow the child to start before rejecting a request. Stop on missing values or sandbox failures and
+investigate rather than weakening controls.
 
-Exec selection is explicit. Use `--only STEPSECURITY_REGISTRY_KEY` for every registry client whose
-reviewed configuration references that canonical name. The proxy rule's `secret` field uses the same
-name; no local alias mapping or second BWS entry is required.
+#### Provision the OS store once
 
-Do not configure default or fallback values, and do not use declared-but-unset pending-only
-declarations for required production credentials. A proxy pending secret can still start a child and
-refuse the later request, so required secrets must resolve successfully before operational use. If a
-missing-secret or sandbox initialization failure occurs after a fnox upgrade, stop and investigate
-before operational use. Do not weaken `if_missing = "error"`, sandboxing, strict egress, or other
-controls to make the command succeed.
+Obtain the device's bootstrap token through the approved protected process. Use an unlocked macOS
+Keychain, Windows Credential Manager, or Linux Secret Service over D-Bus. Headless or SSH sessions
+may lack an approval prompt. Never export the token to work around a denied or unavailable prompt.
 
-The proxy table uses strict egress, sandboxing, and request auditing. The only added writable path
-in the template is the npm cache. Keep that entry only if npm needs it, and add only other exact
-cache, build-output, or toolchain paths required by the reviewed command. Do not make the whole home
-directory or credential locations writable.
-
-`[proxy] audit = true` sends request reports to stderr by default; it does not enable the persistent
-audit log. If durable evidence is required, the reviewed global config must enable `[audit]` with
-`enabled = true`. Inspect that log with `fnox audit --command proxy`. The same-user tamper and
-missing-entry limits below still apply.
-
-### Provision the OS store once
-
-`BWS_ACCESS_TOKEN` is the per-device machine-account bootstrap token that authenticates `bws`, not a
-downstream secret. Obtain it through the organization-approved protected bootstrap process and
-configure `bws` for Windlass's Bitwarden EU service. Use a separate least-privilege BWS machine
-account and token for each device. The shared service name `com.windlasstech.bws` is only a local
-lookup namespace; it does not mean devices share a token.
-
-The fnox `keychain` provider uses macOS Keychain, Windows Credential Manager, or a Linux Secret
-Service over D-Bus. Provide an unlocked store and desktop session. Subsequent fnox reads on Linux
-talk to Secret Service directly and do not require `secret-tool`; only the optional native
-enrollment below uses it. Windows Credential Manager is usable for bootstrap, but the fnox sandbox
-is unsupported on Windows.
-
-Start without inherited `FNOX_BWS_ACCESS_TOKEN`, `BWS_ACCESS_TOKEN`, or `STEPSECURITY_REGISTRY_KEY`.
-From the repository root, with default discovery loading the reviewed committed `fnox.toml`, enroll
-a new token once per device:
+From the reviewed repository root, enroll the token once per device:
 
 ```sh
 fnox set BWS_ACCESS_TOKEN --provider keychain
 ```
 
-Run this interactively with no `VALUE` argument and no piped standard input. Enter the token only at
-fnox's hidden prompt. Never put it in a command argument, shell history, or file. Without
-`--key-name`, fnox uses the secret name as the entry name. The command therefore stores the value
-under the fixed account `BWS_ACCESS_TOKEN` in the `com.windlasstech.bws` service. Confirm that the
-config still contains `value = "BWS_ACCESS_TOKEN"`, `env = false`, and no plaintext value after the
-write.
+Use the hidden interactive prompt with no value argument, pipe, or `--key-name`. Confirm the
+configuration still contains `value = "BWS_ACCESS_TOKEN"`, `env = false`, and no plaintext. The
+fixed account `BWS_ACCESS_TOKEN` and service `com.windlasstech.bws` identify the user's local entry,
+not a shared token. The account is literal, not a template or display label. Reuse an approved item
+only if both fields match; otherwise re-enroll securely without exposing the old token.
 
-The fixed account is a nonsecret local lookup key shared by the committed configuration, not a
-shared credential. Each OS user's keychain holds that user's own per-device token under the same
-account name. Do not replace the value with a per-user account or omit it. Secret `value` is a
-literal entry name; fnox does not expand environment variables or templates in that field.
-
-For native macOS Keychain enrollment, run:
+For native macOS enrollment, keep `-w` last for the hidden prompt. Use `-U` only for intentional
+replacement during rotation:
 
 ```sh
 security add-generic-password -a "BWS_ACCESS_TOKEN" -s "com.windlasstech.bws" -l "Windlass BWS Access Token" -w
 ```
 
-Keep `-w` last so `security` prompts for the token without echoing it. Do not add `-U` during
-initial enrollment; use it only when intentionally replacing the item during rotation. The `-a`
-value must remain `BWS_ACCESS_TOKEN` to match `fnox.toml`.
-
-For native GNU/Linux Secret Service enrollment, install `secret-tool` (`libsecret-tools` on Debian,
-`libsecret` on Fedora/RHEL, or the distribution package that provides `/usr/bin/secret-tool`). Then
-run:
+For native Linux enrollment, install `secret-tool` and enter the token only at the hidden TTY
+prompt. The backend maps the account to `username`. Subsequent fnox reads use Secret Service
+directly:
 
 ```sh
 secret-tool store --label="Windlass BWS Access Token" service com.windlasstech.bws username "BWS_ACCESS_TOKEN"
 ```
 
-Enter the token only at the hidden TTY prompt. The `username` attribute is intentional: fnox's
-Secret Service backend maps the configured account to `username`. The attribute value must remain
-`BWS_ACCESS_TOKEN` to match `fnox.toml`.
+### Inject Secrets for Local Commands
 
-An approved existing item is compatible only when its service is `com.windlasstech.bws` and its
-account is `BWS_ACCESS_TOKEN`; no enrollment command is needed in that case. If an existing item
-uses another account, migrate it through one of the reviewed hidden-prompt enrollment flows instead
-of adding a per-user value to the committed config. Never copy or reveal the token during migration.
-Lookup uses the service and account pair, not the visible label `Windlass BWS Access Token`; never
-substitute that label for the account.
+Run only reviewed commands from the trusted repository root. Recheck the effective configuration and
+test with nonsecret data after configuration changes or upgrades.
 
-The OS store may request unlock or access approval. Headless and SSH sessions may not have a usable
-store or approval prompt. Do not work around a denied prompt by exporting the token into a shell.
-During later resolution, fnox reads this bootstrap secret before invoking the BWS provider, so the
-same config supports both proxy and exec without a manual export.
+#### Use Isolation First for High-Risk Secrets
 
-## Machine Accounts and Project Access
+Use a verified credential proxy with an OS sandbox. Confirm the client gets only a placeholder,
+direct network access is blocked, and sandbox initialization fails closed before secret resolution.
+If the platform or client cannot meet these requirements, stop. Do not fall back to exec or an
+unsandboxed proxy.
 
-Use a purpose-specific machine account for each authorized user's approved device or workload. Grant
-read-only access by default and reserve read/write access for approved administration. Activity
-under a shared machine account does not identify an individual authorized user, so do not share
-machine accounts across authorized users or approved devices, and do not reuse them in CI.
-
-Grant each authorized user's device-specific account read-only access only to the dedicated Windlass
-registry project `20977823-c2c1-4665-91c2-b52a011ab6be`. That project must contain only the secrets
-required by the approved fnox config, including `STEPSECURITY_REGISTRY_KEY` under the same BWS key
-name and local fnox name. The built-in `bitwarden-sm` provider runs `bws secret list <project_id>`
-and matches key names locally; it does not perform an isolated single-secret fetch. Treat the
-project-wide list response as sensitive and keep unrelated secrets out of the project and each
-account's access scope. Avoid duplicate key names because fnox uses the first matching result
-returned by `bws`.
-
-Machine accounts for authorized users' approved devices and the dedicated CI machine account may
-have read-only access to the same dedicated registry project. This exposes the canonical
-`STEPSECURITY_REGISTRY_KEY` to each approved machine account without duplicating the downstream
-credential. Their BWS bootstrap access tokens remain distinct; do not copy an authorized member's
-local token into CI.
-
-## Inject Secrets for Local Commands
-
-### Bind Credentials to the Approved Device
-
-Use the device ID that Dev Machine Guard actually reports, not an arbitrary label. Managed
-installations do not place the binary in the repository or guarantee that it is on `PATH`. With the
-default loader installation on macOS or Linux, inspect the approved device's resolved identity from
-any working directory:
-
-```sh
-"$HOME/.stepsecurity/bin/stepsecurity-dev-machine-guard" identity --json
-```
-
-With the default MSI installation on Windows, use PowerShell:
-
-```powershell
-& "$env:ProgramFiles\StepSecurity\stepsecurity-dev-machine-guard.exe" identity --json
-```
-
-The PowerShell call operator `&` invokes the quoted path. `%ProgramData%\StepSecurity` contains
-configuration and data; it is not the default MSI executable directory.
-
-For a custom loader installation root, replace `~/.stepsecurity` with the configured root and retain
-the `bin/stepsecurity-dev-machine-guard` executable path. Use `./stepsecurity-dev-machine-guard`
-only for a manually downloaded binary in the current directory.
-
-Confirm that the returned `device_id` exactly matches the device record on the StepSecurity
-**Devices** page. `STEPSEC_DEVICE_ID` is nonsecret attribution metadata, not a credential, and does
-not grant access by itself. Register the resolved literal once in each device's per-user environment
-so later shells inherit it. Do not commit the actual value to `fnox.toml`, project configuration, or
-other repository files.
-
-On macOS or Linux, add this line to `~/.zshrc` for zsh or the equivalent startup file for the
-authorized user's shell:
-
-```sh
-export STEPSEC_DEVICE_ID="<resolved-device-id>"
-```
-
-Replace `<resolved-device-id>` with the literal `device_id`, not another variable reference. Open a
-new shell, or source the edited startup file for the current shell. The startup file must be outside
-the repository and owned by that OS user. Verify the inherited value:
-
-```sh
-printf '%s\n' "$STEPSEC_DEVICE_ID"
-```
-
-On Windows, register the current user's persistent environment value in PowerShell:
-
-```powershell
-[Environment]::SetEnvironmentVariable("STEPSEC_DEVICE_ID", "<resolved-device-id>", "User")
-```
-
-Open a new PowerShell session after the call; already-open processes do not receive the new value.
-Verify it in the new session with `$env:STEPSEC_DEVICE_ID`.
-
-Only the nonsecret Device ID may persist in these startup or user-environment locations. Never place
-`BWS_ACCESS_TOKEN`, `STEPSECURITY_REGISTRY_KEY`, or the combined credential there. fnox continues to
-resolve and deliver the registry key per command. If the agent uses an identity template, compare
-the resolved `device_id`, not the template. Repeat the identity and Devices-record check after
-provisioning or device-identity changes, and do not redirect identity output into repository files.
-
-Keep the BWS `STEPSECURITY_REGISTRY_KEY` value as the raw, unsuffixed `<key>`. Only the runtime
-credential presented by a client is `<key>::dev:<device-id>`. Never store the suffixed form in BWS
-or write either form as a literal configuration value. This suffix provides request attribution, not
-device authentication. It does not prove that a request came from approved hardware, and it must not
-replace client authentication, device authorization, or registry policy.
-
-Before any credentialed command, confirm that `STEPSEC_DEVICE_ID` in the approved process
-environment still exactly matches the resolved `device_id`. Never run a registry client with a
-missing, mismatched, or unresolved value. fnox's `if_missing` settings do not validate this external
-variable, and upstream attribution is optional. Device-ID compliance therefore depends on the
-provisioning, review, and audit procedures in this policy.
-
-Start credentialed commands without inherited `FNOX_BWS_ACCESS_TOKEN`, `BWS_ACCESS_TOKEN`, or
-`STEPSECURITY_REGISTRY_KEY`, including empty assignments. fnox's `env = false` prevents its own
-injection of the BWS bootstrap token but does not remove credentials inherited from the parent
-process. Use a clean, trusted session so an ambient credential cannot bypass the reviewed keychain
-and BWS chain.
-
-### Package Manager Configuration
-
-Follow [Package Manager Configuration](./package-manager-configuration.md) for per-user registry
-routing and client-specific procedures. External contributors retain their normal public registries
-without that configuration.
-
-### Default: credential proxy with sandbox
-
-Proxy plus sandbox is the default for every eligible registry client, regardless of ecosystem. A
-client is eligible when it can send the generated placeholder literally in one supported HTTP header
-or query parameter and can honor the fnox proxy and CA settings. Run from the repository root with
-the reviewed committed `fnox.toml` discovered by default, and request the sandbox even though the
-reviewed config also enables it:
-
-```sh
-fnox --if-missing error proxy run --sandbox -- npm install --ignore-scripts --no-audit --no-fund
-fnox --if-missing error proxy run --sandbox -- pnpm install --ignore-scripts
-fnox --if-missing error proxy run --sandbox -- bun install --ignore-scripts
+```text
 fnox --if-missing error proxy run --sandbox -- <reviewed-placeholder-compatible-client>
 ```
 
-The package-manager examples preserve normal lockfile behavior and skip lifecycle scripts. Run
-necessary reviewed lifecycle scripts separately without registry credentials where supported. npm's
-`--no-audit` does not remove the repository's dependency-review or OSV controls. Any npm audit
-operation needs separately reviewed methods; do not broaden install rules by default. Do not copy
-npm-only flags to another client.
+The client must honor the proxy and per-session CA settings. Never disable TLS verification or
+install the CA system-wide. Use strict egress and restrict substitution to the exact approved host,
+methods, and paths. In the example, the client sends the literal placeholder in the authorization
+header. Only the proxy adds the real credential to the matching upstream request. Do not assume
+substitution in request bodies, URL paths, userinfo, or encoded credentials.
 
-fnox resolves the keychain and BWS chain outside the child, starts a local authenticated HTTPS
-proxy, and gives the client a generated `STEPSECURITY_REGISTRY_KEY` placeholder. For a header rule,
-the client places that literal placeholder in the allowed header, which is `authorization` in the
-template. It may add a scheme prefix and construct `<placeholder>::dev:<device-id>` without encoding
-or transforming the placeholder. For a query rule, configure `query` instead of `header`; fnox
-replaces the placeholder in that parameter and percent-encodes the real value. The two targets are
-mutually exclusive within a rule.
+Review request reports for expected injection, refusals, and unexpected destinations.
+`[proxy] audit = true` reports to stderr, not a persistent log. If durable evidence is required,
+enable `[audit]` with `enabled = true` in reviewed global configuration and inspect it with
+`fnox audit --command proxy`. A missing entry does not prove no connection occurred.
 
-A proxy rule's `env` defaults to the fnox secret name. If the client reads another environment
-variable, set `env` to that exact delivery name in the reviewed rule, such as
-`CARGO_REGISTRIES_STEPSECURITY_TOKEN` or `TF_TOKEN_registry_terraform_io`. This does not change the
-canonical fnox secret name or require another BWS entry.
+#### Use Command-Scoped Exec
 
-The proxy replaces the placeholder only when the request matches the exact approved registry host,
-allowed method, and any configured path rule. Header substitution preserves a device suffix, so the
-upstream credential is `<key>::dev:<device-id>`. fnox does not rewrite URL userinfo, URL paths, or
-request bodies and does not decode or reconstruct Basic/base64 credentials. The raw key does not
-enter the client process environment or the request emitted by the child; it is present in the
-proxy's upstream request by design. Recheck this behavior after fnox upgrades.
+For Moderate secrets, select only the required name for one trusted command:
 
-Strict egress refuses unmatched destinations. The sandbox blocks direct network access, including
-clients that ignore proxy variables, and hides fnox state plus common credential paths. The program
-must honor the proxy and per-session CA environment variables. Do not disable TLS verification or
-install the fnox CA as a system CA. If the client cannot use these settings, stop or use the trusted
-exec fallback rather than weakening TLS or egress controls.
-
-The sandbox permits writes to the working directory and temporary files by default, subject to
-backend differences, plus only the reviewed paths in `sandbox_allow_write`. Its hidden-path list is
-not exhaustive, and other home-directory content can remain readable. Add narrow read and write
-restrictions where the repository needs them. For pnpm, apply the exact `auth.ini` restriction above
-rather than exposing its parent directory.
-
-For every client, inspect request audit output for expected injection and refusals. Look for
-`injected=["STEPSECURITY_REGISTRY_KEY"]` for both metadata and applicable package-download requests.
-Investigate missing injection or unexpected request destinations before operational use. A missing
-audit entry alone does not prove that no connection occurred.
-
-#### Scoped packages and registry paths
-
-Any proxy rule with `paths` refuses encoded slashes such as `%2f`; fnox also refuses the related
-encoded separators documented upstream. Scoped npm metadata uses an encoded slash. Use an
-exact-host, GET-only rule without `paths` for that traffic, and do not claim that a path-constrained
-rule supports scoped packages.
-
-The template therefore omits `paths`. This allows the token on every GET path at the exact approved
-registry host, not only package metadata and tarballs. That broader registry path scope requires an
-explicit review, a least-privilege read-only registry credential, and an exact host with no
-wildcard. Add another HTTP method only when the approved operation requires it, and review the
-resulting capability separately. Run any npm audit operation as a separately reviewed command with
-its own minimum methods rather than broadening install rules by default. Publishing and other write
-operations are not authorized by this read path.
-
-### Fallback: process-scoped exec
-
-Use exec only for a trusted command when the authentication scheme cannot present a literal
-placeholder in a supported header or query parameter, or when proxy plus sandbox is otherwise
-unavailable or incompatible with the client. Do not choose exec solely because the client is outside
-the npm ecosystem. Run it from the repository root with the reviewed committed `fnox.toml`
-discovered by default. The npm, pnpm, and Bun configurations above all reference
-`STEPSECURITY_REGISTRY_KEY`, so select that variable explicitly:
-
-```sh
-fnox --if-missing error exec --only STEPSECURITY_REGISTRY_KEY -- npm install --ignore-scripts --no-audit --no-fund
-fnox --if-missing error exec --only STEPSECURITY_REGISTRY_KEY -- pnpm install --ignore-scripts
-fnox --if-missing error exec --only STEPSECURITY_REGISTRY_KEY -- bun install --ignore-scripts
+```text
+fnox --if-missing error exec --only MODERATE_TOKEN -- <reviewed-command>
 ```
 
-For an exec-only client, select the same canonical variable explicitly and put a reviewed
-credential-adapter command inside exec:
+`--only` resolves the selected secret and provider dependencies without injecting the bootstrap
+token. The command and its descendants receive the raw Moderate value. Do not wrap unrelated
+editors, servers, tests, or lifecycle scripts.
 
-```sh
-fnox --if-missing error exec --only STEPSECURITY_REGISTRY_KEY -- <reviewed-exec-only-credential-adapter>
-```
+### Local Threat Model and Platform Limits
 
-#### Exec-only adapter contract
+Follow the [fnox threat model](https://fnox.jdx.dev/guide/security.html). Trust only reviewed code,
+provider CLIs, and plugins. Pin shared plugins to reviewed commits. fnox cannot protect a
+compromised workstation or runner.
 
-An exec-only adapter is a reviewed command that implements all of these requirements:
+- **Child processes:** Exec is not isolation. A sandboxed child can still make any permitted
+  request, modify writable files, or arrange later execution. Review working-directory and
+  temporary-file access. Allow only necessary paths in `sandbox_allow_write`. Never grant broad
+  home-directory or credential-store writes. Other home files may remain readable.
+- **Same-user access:** Without a sandbox, processes can ignore proxy settings, read provider state,
+  or invoke fnox. A sandbox is not a VM. Neither the proxy password nor output redaction protects
+  against a compromised host, kernel, or sandbox.
+- **Providers and caches:** Trust boundaries include BWS, `bws`, fnox, the OS store, and the
+  receiving service. Project responses, provider memory, daemon caches, and decryptable sync caches
+  can retain sensitive material. Audit metadata can reveal activity; same-user processes can tamper
+  with logs or bypass fnox.
+- **macOS:** The deprecated `/usr/bin/sandbox-exec` backend cannot hide other processes or Mach
+  services. Keychain remains reachable through its system service.
+- **Linux:** Require Bubblewrap with unprivileged user namespaces or a supported Landlock backend
+  and kernel. Landlock makes the working directory read-only. Pre-create and explicitly allow each
+  required writable directory. Distribution restrictions may prevent startup.
+- **Windows:** Keychain bootstrap is available, but the fnox sandbox is not. Use an approved
+  isolation environment for High-risk commands.
 
-- Read `STEPSECURITY_REGISTRY_KEY` and `STEPSEC_DEVICE_ID` only from its process environment, never
-  from a secret-bearing argument, file, or standard input.
-- Refuse to start the client when either required value is missing or unresolved. Preserve the exact
-  resolved `device_id`, and use the fixed ecosystem-specific endpoint in
-  [Package Manager Configuration](./package-manager-configuration.md#secure-registry-endpoints);
-  Secure Registry endpoints do not vary by device or account.
-- Construct the final credential in memory with the client-specific suffix and encoding. Keep raw
-  and composed credentials out of command arguments, files, logs, shell traces, and diagnostics.
-- Expose only the intended client variable, such as `UV_DEFAULT_INDEX` or `GOPROXY`, and unset the
-  raw key before launching the client where feasible. Preserve all argument boundaries and avoid
-  `eval` and string-based re-evaluation.
-- Execute the reviewed client command, propagate its exit status, and perform no write operation
-  other than the client's normal package-management activity.
-- Remain within the same CODEOWNERS and pull-request review boundary as the client configuration.
-  Changes to the adapter or its endpoint composition require review and validation.
+### Retrieve a Single Secret
 
-An integration that cannot meet this contract remains blocked. The adapter's placeholder in the
-commands above is not an executable provided by fnox or StepSecurity.
+Use the tier's command above. Do not inspect plaintext with `fnox get`, `fnox export`,
+`bws secret get`, or `bws secret list`. Never redirect BWS JSON to files.
 
-The canonical variable is an exec choice, not an automatic proxy rule. fnox supplies the raw secret
-and does not itself perform URL encoding or client-specific JSON or URL composition. The reviewed
-command inside exec must construct the client-specific credential in memory from
-`STEPSECURITY_REGISTRY_KEY` and `STEPSEC_DEVICE_ID`, including the `<key>::dev:<device-id>` value
-and any encoding or structure required by that client. It must keep both the raw and composed
-credentials out of command arguments, files, and logs. Where feasible, it must unset the raw
-`STEPSECURITY_REGISTRY_KEY` variable before launching the client and expose only the client-specific
-runtime value required by the reviewed integration. An integration that cannot satisfy the in-memory
-composition and argument/file prohibitions remains blocked. Any case where the raw variable cannot
-be removed before client launch requires explicit review of that residual exposure.
+## Secret Administration and Lifecycle
 
-For other ecosystem routing and client configuration, follow
-[Dependency Security: Local Client Integration](./dependency-security.md#local-client-integration).
+### Create or Update Secrets
 
-`--only` resolves the selected variable and its keychain/BWS dependencies without passing
-`BWS_ACCESS_TOKEN` to the selected command. Unlike the proxy, exec places the actual raw registry
-key in that command's environment. For npm, pnpm, and Bun, the client configuration appends the
-validated device suffix. For an exec-only client, the reviewed adapter performs that composition as
-described above. The selected command and its descendants can read, copy, transform, or disclose
-credentials remaining in their environment. Other inherited credentials also remain available unless
-separately removed. Start from a clean, trusted shell and run only reviewed code.
+Only security owners or explicitly authorized administrators may change downstream secrets. Use the
+Bitwarden web UI or an approved SDK or administrative workflow that keeps values out of arguments,
+process listings, and logs. Do not use interactive `bws` create/edit forms or fnox `bitwarden-sm`
+writes that pass values as arguments. The hidden keychain enrollment is for bootstrap only.
 
-Do not wrap routine editors, development servers, tests, or other commands that do not need registry
-access. Do not enable fnox shell activation to avoid explicit fnox proxy or exec commands.
+### Token Lifecycle and CLI State
 
-## Local Threat Model and Platform Limits
+Bitwarden displays a token only once and defaults to **Never** expiring. Set bounded expiry wherever
+feasible and plan rotation for every token. Rotate local tokens through
+[OS store enrollment](#provision-the-os-store-once), check the configuration for accidental
+plaintext, and revoke replaced tokens. Rotate CI tokens separately in the protected CI store.
 
-Follow the [fnox security and threat model](https://fnox.jdx.dev/guide/security.html): trust and
-review project config and code before running fnox, trust provider CLIs and plugins, pin shared
-plugins to reviewed commits, grant provider credentials only necessary access, and never give
-secrets to jobs running untrusted CI code. fnox does not protect secrets from a compromised
-workstation or runner.
-
-Apply that model to each local boundary:
-
-- **Malicious repository or config edits.** A committed config co-versions policy with code, but it
-  does not eliminate malicious checkout code, unreviewed working-tree changes, or unsafe global,
-  parent, profile, local, or imported config. Review the loaded config and code before secret use.
-  Organizational review is not runtime enforcement or sandboxing.
-- **Unrelated shell children.** No shell activation keeps `STEPSECURITY_REGISTRY_KEY` out of
-  editors, shells, and unrelated subprocesses. `env = false` similarly keeps the BWS bootstrap token
-  out of command children. This reduces exposure; it does not remove credentials already inherited
-  from a dirty parent environment.
-- **Malicious credentialed children and lifecycle scripts.** Exec is environment injection, not
-  sandboxing, and every descendant can read the real token. Proxy children receive placeholders but
-  can issue any request allowed by the rules, alter the working tree, or arrange later execution
-  outside the sandbox. Run only trusted code and minimize lifecycle scripts.
-- **Same-user and host compromise.** A proxy without a sandbox is bypassable by same-user code,
-  which can ignore proxy variables, read provider state, or call fnox itself. Proxy plus sandbox
-  restricts direct networking and common credential paths, but it is not a VM and does not protect
-  against a fully compromised same-user host, kernel, or sandbox implementation. The proxy password
-  and output redaction are not security boundaries against such code.
-- **Backend, lookup, cache, and log exposure.** BWS, `bws`, fnox, the OS store, and the registry
-  remain trusted backends. The BWS project-wide list response, provider process memory, optional
-  fnox daemon cache, and any enabled sync cache can retain sensitive material. Revoking vault access
-  does not erase copies already resolved or a sync cache someone can still decrypt. Audit records
-  omit values but expose request metadata, are not tamper-proof against the same user, and cannot
-  record access that bypasses fnox. Redaction reduces accidental disclosure only.
-
-Platform support changes the boundary:
-
-- macOS uses `/usr/bin/sandbox-exec`, which Apple has deprecated but which still works for this fnox
-  backend. The sandbox cannot hide other processes or Mach services, and Keychain remains reachable
-  through its system service. It is not equivalent to a separate OS or VM.
-- Linux requires Bubblewrap with unprivileged user namespaces or a supported Landlock backend and
-  kernel. With Landlock, the working directory is read-only. Pre-create and list every writable
-  directory in `sandbox_allow_write`; npm install cannot be assumed to work unchanged without
-  repository-specific writable paths and verification. Distribution restrictions can prevent
-  startup. fnox must fail before resolving secrets rather than fall back to an unsandboxed run;
-  verify this behavior during rollout.
-- Windows does not support the fnox sandbox. The proxy alone is not an isolation boundary there. Use
-  trusted-command exec when that isolation is required, with the same reviewed-command and clean
-  process-environment requirements as other platforms.
-
-## Retrieve a Single Secret
-
-Routine project commands must use the proxy or the selected exec flow. Do not use `fnox get`,
-`fnox export`, `bws secret get`, or `bws secret list` for casual inspection: these paths can print
-or export plaintext. A reviewed integration that needs one value may consume it in memory without
-displaying, logging, or persisting it. Do not redirect BWS JSON responses to files.
-
-## Create or Update Secrets
-
-Only Windlass security owners or explicitly authorized secret administrators may create or update
-downstream secrets. The documented BWS CLI create and edit forms accept secret values as
-command-line arguments. The fnox `bitwarden-sm` provider also passes values to `bws` as arguments
-for writes. Do not use these forms for interactive downstream-secret administration. Windlass
-security owners and explicitly authorized secret administrators must use the Bitwarden web UI or an
-approved SDK or administrative workflow that keeps values out of command arguments, process
-listings, and logs. The hidden keychain enrollment for `BWS_ACCESS_TOKEN` is the only bootstrap
-write in the default local flow.
-
-## Token Lifecycle and CLI State
-
-Bitwarden shows an access token only once; it cannot be retrieved later. Its default expiry is
-**Never**. Windlass requires a bounded expiry wherever operationally feasible and planned rotation
-for every token. Rotate a local token through the same
-[secure provisioning flow](#provision-the-os-store-once), then review the config to ensure no value
-was added. Do not leave old values in shell profiles or files.
-
-Revoke affected tokens on compromise or offboarding. Existing authenticated BWS sessions may
-continue for up to one hour after revocation, and encrypted CLI state files may preserve access
-until session expiry. Resolved fnox daemon or sync copies are separate exposure paths. Assess which
-downstream credentials were exposed and rotate them at the issuing service when incident scope
-requires it; revoking BWS access does not revoke an npm token or copies already delivered.
+On compromise or offboarding, revoke affected tokens and remove obsolete project grants and local
+keychain entries. Stop affected jobs and sessions and clear CLI state and daemon or sync caches.
+Existing BWS sessions and encrypted CLI state may preserve access for up to one hour after
+revocation. Revoking BWS access does not invalidate delivered credentials. Assess exposure and
+rotate affected downstream credentials at the issuing service.
 
 ## Appendix A: Integration Comparison
 
-This appendix records why the operational path uses fnox rather than shell-wide loading or a larger
-environment platform. "Shell + children" means every descendant can receive the value; it does not
-imply that all such tools are insecure for every use case.
-
-| Option                                                        | Content/revision trust                             | Secret recipient/exposure                           | Daily UX                            | Operational cost/maturity                 | Disposition                                |
-| :------------------------------------------------------------ | :------------------------------------------------- | :-------------------------------------------------- | :---------------------------------- | :---------------------------------------- | :----------------------------------------- |
-| direnv + custom BWS helper                                    | direnv hashes `.envrc`; helper reviewed separately | Shell + children get actual token                   | Automatic on `cd`                   | Custom OS helpers, jq, direnv             | Not adopted                                |
-| mise alone                                                    | Config trust; paranoid mode ties trust to content  | Task/shell children, depending on config            | Integrated tools/tasks              | Low if already used; no credential proxy  | Keep for installs, not secret isolation    |
-| fnox shell activation                                         | Manual config/code review; no revision gate found  | Shell + children get actual token                   | Automatic on `cd`                   | fnox + provider setup                     | Do not use for this policy                 |
-| fnox exec                                                     | Reviewed committed config; no fnox revision gate   | Selected command + descendants get actual token     | Explicit per command                | Moderate; narrow and simple               | Trusted-command fallback                   |
-| fnox proxy, no sandbox                                        | Same committed-config review requirement           | Child gets placeholder; same-user bypass remains    | Explicit; proxy-compatible clients  | Moderate; weak without isolation          | Not the default                            |
-| fnox proxy + sandbox                                          | Same committed-config review requirement           | Child gets placeholder; proxy holds real token      | Explicit; OS/client checks required | Highest setup and verification cost       | Default for placeholder-compatible clients |
-| [Shadowenv](https://shopify.github.io/shadowenv/trust/)       | Directory-path trust, not each content revision    | Shell + children; retrieval code is custom          | Automatic on `cd`                   | Shadowlisp and shell-hook operations      | Not adopted                                |
-| [autoenv](https://github.com/hyperupcall/autoenv)             | Hash-authorizes `.env` content                     | Shell + children; arbitrary sourced code            | Automatic on `cd`                   | Simple, but broad shell-code exposure     | Not adopted                                |
-| [zsh-autoenv](https://github.com/Tarrasch/zsh-autoenv)        | Hash-authorizes `.autoenv.zsh` content             | Shell + children; arbitrary sourced code            | Automatic on `cd`                   | Zsh-only; broad shell-code exposure       | Not adopted                                |
-| [envoke](https://neirda24.github.io/envoke/trust/)            | SHA-256 content approval; edits revoke trust       | Shell + children; trust store copies config         | Automatic path rules                | Officially early development              | Not adopted                                |
-| [pathrc](https://github.com/path-rc/pathrc)                   | Per-file SHA-256; changed files need approval      | Shell + children; age values decrypted in memory    | Automatic on `cd`                   | New tool plus age identity operations     | Not adopted                                |
-| [Flox](https://flox.dev/docs/concepts/secrets-management)     | Review manifest, plugins, and activation hooks     | Active Flox shell/commands receive env values       | `flox activate`                     | Additional environment/plugin platform    | Not adopted                                |
-| [devenv](https://devenv.sh/)                                  | Review Nix config, hooks, and SecretSpec           | Runtime command or configured shell receives values | `devenv shell` / `secretspec run`   | Additional Nix and SecretSpec stack       | Not adopted                                |
-| [Hermit](https://cashapp.github.io/hermit/usage/get-started/) | Review environment config, hooks, and manifests    | Activated environment; no native secret proxy       | Shell hooks or explicit activation  | Separate toolchain; no BWS proxy boundary | Not adopted                                |
-
-## Related Policies
-
-- [Windlass security policy](../../SECURITY.md)
-- [Package Manager Configuration](./package-manager-configuration.md)
-- [Secure Registry](./dependency-security.md#secure-registry)
-- [Secure Registry in GitHub Actions](./workflow-hardening.md#secure-registry-in-github-actions)
+| Method                     | Who receives the real value                                   | Approved local use           |
+| :------------------------- | :------------------------------------------------------------ | :--------------------------- |
+| fnox keychain              | Provider chain only                                           | BWS bootstrap                |
+| fnox exec with `--only`    | Selected command and descendants                              | Moderate                     |
+| fnox proxy + sandbox       | Proxy and approved upstream service; child gets a placeholder | High, after isolation checks |
+| fnox proxy without sandbox | Proxy; child can bypass controls                              | Not approved                 |
 
 ## References
 
 - [fnox: Installation](https://fnox.jdx.dev/guide/installation.html)
 - [fnox: Use an existing vault](https://fnox.jdx.dev/guide/existing-vault.html)
-- [fnox: Security and threat model](https://fnox.jdx.dev/guide/security.html)
 - [fnox: Config files](https://fnox.jdx.dev/guide/config-files.html)
 - [fnox: Configuration reference](https://fnox.jdx.dev/reference/configuration.html)
 - [fnox: Running commands](https://fnox.jdx.dev/guide/running-commands.html)
@@ -736,10 +432,6 @@ imply that all such tools are insecure for every use case.
 - [mise: Automatic tool updates](https://mise.jdx.dev/dev-tools/#automatic-tool-updates)
 - [mise: Minimum release age](https://mise.jdx.dev/security.html#minimum-release-age)
 - [mise: Configuration trust](https://mise.jdx.dev/security.html#configuration-trust)
-- [StepSecurity: Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
-- [StepSecurity: Dev Machine Guard device identity](https://docs.stepsecurity.io/developer-machines/installation/script#setting-a-custom-device-id)
-- [StepSecurity: macOS managed deployment](https://docs.stepsecurity.io/developer-machines/installation/script/mdm-deployment/macos#option-a-mdm-pushed-pppc-profile-recommended-for-fleets)
-- [StepSecurity: Windows deployment validation](https://github.com/step-security/dev-machine-guard/blob/main/docs/deploying-via-sccm.md#validating-a-successful-deployment)
 - [Bitwarden: Developer quick start](https://bitwarden.com/help/developer-quick-start.md)
 - [Bitwarden: Secrets Manager CLI](https://bitwarden.com/help/secrets-manager-cli.md)
 - [Bitwarden: Machine accounts](https://bitwarden.com/help/machine-accounts/)
