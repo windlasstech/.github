@@ -202,17 +202,22 @@ pattern rather than an npm-only limitation. Package-manager registry configurati
 ecosystem-specific.
 
 Store the shared Secure Registry API key in Bitwarden Secrets Manager (BWS) as
-`STEPSECURITY_REGISTRY_KEY` for both local development and CI. Never commit the raw key to workflow
-YAML, package-manager configuration, or lockfiles. Do not duplicate it in GitHub secrets or
-variables.
+`STEPSECURITY_REGISTRY_KEY`. Trusted GitHub Actions jobs retrieve it using the dedicated CI machine
+account's `BWS_ACCESS_TOKEN`. Never commit the raw key to workflow YAML, package-manager
+configuration, or lockfiles. Do not duplicate it in GitHub secrets or variables.
 
 Apply the CI machine-account, bootstrap-token scope, EU cloud, trusted-job, masking, and
 secret-lifetime requirements in
 [Secrets Management: CI and Service Boundaries](./secrets-management.md#ci-and-service-boundaries),
-and the key access and rotation requirements in
+and the key access and primary/secondary rotation requirements in
 [Dependency Security: Repository Integration Responsibilities](./dependency-security.md#repository-integration-responsibilities).
-On authorized-member machines, use the BWS-backed fnox flow in
-[Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
+
+On authorized developer devices, use
+[Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#package-config-policies)
+for supported clients. Literal Secure Registry credentials may persist only in the native per-user
+files approved in [Credential File Lifecycle](./dev-machine-guard.md#credential-file-lifecycle).
+This local permission does not change CI secret boundaries. Never copy these files to runners.
+
 Artifact repository managers and non-GitHub service clients must use the protected credential
 facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions
 source attribution.
@@ -470,4 +475,5 @@ requirements.
 - [Fix a blocked endpoint in your workflow](https://docs.stepsecurity.io/start-here/guides/how-to-fix-a-blocked-endpoint-in-your-workflow)
 - [Harden Runner auto-detects cache endpoints (reusable workflows)](https://www.stepsecurity.io/blog/harden-runner-github-action-now-auto-detects-cache-endpoints)
 - [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+- [StepSecurity Dev Machine Guard Package Config Policies](https://docs.stepsecurity.io/developer-machines/device-policy/policies)
 - [Secure Registry Community Tier coverage and limitations](https://docs.stepsecurity.io/packages/secure-registry/community-tier/coverage-and-limitations)

@@ -15,8 +15,8 @@ dependency security. Contribution access is separate from build and administrati
   StepSecurity dashboard access, BWS access, Secure Registry API keys, or other organization
   secrets. The ability to contribute a dependency change does not grant access to the systems or
   credentials used to build or verify it.
-- **Authorized Windlass members** use local BWS-backed fnox on authorized-member machines only when
-  explicitly provisioned. Organization membership alone does not grant that access.
+- **Authorized Windlass members** use Dev Machine Guard on approved devices and native per-user
+  settings for clients outside policy coverage. Membership alone does not grant access.
 - **Repository maintainers** configure package-manager clients and repository routing, review
   manifests and lockfiles, and verify Secure Registry Policy Evaluations. These responsibilities do
   not transfer central policy or key ownership.
@@ -53,6 +53,8 @@ Dependency security uses layered controls so each tool covers a different point 
 | Node.js/pnpm | `pnpm-lock.yaml`                             | ✅ Yes          |
 | Bun          | `bun.lock`                                   | ✅ Yes          |
 | Python/pip   | `requirements.txt` (pinned) or `poetry.lock` | ✅ Yes          |
+| Python/uv    | `uv.lock`                                    | ✅ Yes          |
+| Terraform    | `.terraform.lock.hcl` (providers)            | ✅ Yes          |
 | Go           | `go.sum`                                     | ✅ Yes          |
 | Java/Maven   | `pom.xml` (with versions)                    | ✅ Yes          |
 | Java/Gradle  | `gradle.lockfile`                            | ✅ Yes          |
@@ -227,8 +229,9 @@ periods, exemptions, block lists, and registry-specific settings. Control availa
 ecosystem; consult the current official policy documentation before assuming that a control applies
 to a particular registry.
 
-Repositories must route supported package resolution and downloads through Secure Registry. A saved
-dashboard policy is not sufficient: Secure Registry evaluates only requests that reach the service.
+Authorized devices and trusted CI must route supported package resolution and downloads through
+Secure Registry. A saved dashboard policy is not sufficient: Secure Registry evaluates only requests
+that reach the service.
 
 ### Policy Scope and Exceptions
 
@@ -254,11 +257,18 @@ above. They do not replace or relax the organization baseline.
 
 ### Repository Integration Responsibilities
 
-Windlass security owners must centrally manage organization-level dashboard policies. Manage the
-shared Secure Registry API key in BWS under the name `STEPSECURITY_REGISTRY_KEY`. Use one common API
-key for every Secure Registry-supported ecosystem. Repository maintainers must complete the
-repository/client integration for every supported ecosystem in use; they do not need to configure
-dashboard policies or register duplicate Secure Registry API-key credentials in GitHub:
+Windlass security owners manage issuance and rotation of the shared key across ecosystems. Keep the
+canonical unsuffixed `STEPSECURITY_REGISTRY_KEY` in Bitwarden Secrets Manager (BWS). Coordinate
+changes across BWS, Dev Guard policies, and manually configured clients. Verify each affected route
+after rotation.
+
+Repository maintainers must integrate each supported ecosystem without forcing protected sources on
+external contributors. For direct local access, follow
+[Local Client Integration](#local-client-integration). For an artifact repository manager, configure
+Secure Registry as its upstream and use its protected credential facility. Allow
+`registry.stepsecurity.io` for direct connections and [Terraform archive hosts](#terraform)
+separately. Escalate provisioning or retrieval failures to security owners rather than creating
+replacement credentials.
 
 Trusted Windlass-managed CI jobs must use a dedicated machine account with read-only access only to
 the dedicated Windlass registry project `20977823-c2c1-4665-91c2-b52a011ab6be`, which contains
@@ -267,133 +277,40 @@ machine account's CI bootstrap token at the appropriate organization, repository
 scope. It must not contain a copy of the registry API key and must never be a local
 authorized-member token.
 
-All supported ecosystems can use the same CI/CD authentication and source-attribution pattern.
-Official npm CI examples illustrate this shared pattern rather than an npm-only limitation.
-Package-manager registry configuration is ecosystem-specific.
-
-1. Follow the ecosystem-specific
-   [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
-   for human-readable instructions. AI agents should use the
-   [agent-instruction Markdown version](https://docs.stepsecurity.io/packages/secure-registry/setup-guide.md?displayAgentInstructions=true&markdownSource=page-action).
-   Do not reuse one ecosystem's configuration for another.
-2. Choose the applicable integration path:
-   - For an artifact repository manager, configure its remote repository to use Secure Registry as
-     the upstream and avoid changing client-facing configuration where the integration supports it.
-   - For direct integration, configure the package manager with the registry URL, tenant username,
-     and shared API key described in the Setup Guide. For manual GitHub Actions jobs in any
-     supported ecosystem that require an API key, retrieve `STEPSECURITY_REGISTRY_KEY` from BWS
-     using the pattern in
-     [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), not a GitHub
-     registry-key secret or a key copied from the dashboard.
-3. Never commit the raw API key. Do not store duplicate Secure Registry API-key values in GitHub
-   Organization, repository, or environment secrets or in repository variables. Repository
-   maintainers must configure authorized clients to retrieve `STEPSECURITY_REGISTRY_KEY` from BWS.
-   Trusted Windlass-managed CI jobs must retrieve the key from BWS at runtime. BWS read access to
-   the dedicated registry project and the GitHub scope of `BWS_ACCESS_TOKEN` together control
-   availability. Local fnox resolves the key by its BWS key name, while the GitHub Action retrieves
-   it by secret UUID. If an explicitly provisioned authorized Windlass member cannot access the key,
-   or a trusted Windlass-managed CI job cannot retrieve it, escalate the access failure to Windlass
-   security owners for the required access rather than registering a replacement. External
-   contributors must not seek duplicate credentials; their access remains limited to the
-   [external contributor path](../../CONTRIBUTING.md#external-contributor-path). Windlass security
-   owners must manage primary and secondary key issuance and rotation, and their canonical values
-   must be maintained in BWS. On authorized-member machines, use the BWS-backed fnox flow in
-   [Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
-   Do not place the raw key into literal `.npmrc` or `.env` values, scripts, shell history, or
-   manual environment assignments. Artifact repository managers and non-GitHub service clients must
-   use the protected credential facility described in the Setup Guide.
-4. Where egress filtering is used, allow `registry.stepsecurity.io` for clients or artifact
-   repository managers that connect directly to Secure Registry. Allow Terraform archive hosts
-   separately as described below.
-5. Distinguish upstream optional attribution from the mandatory Windlass local-device rule:
-   - StepSecurity keeps source attribution optional for client operation: without an identifier,
-     requests can still work but have no configured source identifier. On every explicitly
-     provisioned authorized-member machine, Windlass nevertheless requires the runtime registry
-     credential to be `<raw-key>::dev:<STEPSEC_DEVICE_ID>`. BWS retains only the unsuffixed
-     `STEPSECURITY_REGISTRY_KEY`. Derive and deliver the suffixed value only through
-     [Secrets Management: Bind Credentials to the Approved Device](./secrets-management.md#bind-credentials-to-the-approved-device);
-     never manually assign, export, or persist the raw or suffixed credential. Use the exact Device
-     ID reported for the approved
-     [Developer Machine](https://docs.stepsecurity.io/developer-machines/devices), including a
-     configured `STEPSEC_DEVICE_ID` override; do not assume that the hardware serial is the ID. The
-     nonsecret Device ID may be registered in the per-user shell startup or user environment so
-     later shells inherit it; this does not authorize persisting the raw or combined credential.
-   - This attribution is not device authentication. It does not enroll a device, prove device
-     possession, or replace registry API-key authentication, the per-device BWS machine account and
-     bootstrap token, or fnox trust controls.
-   - Trusted GitHub Actions jobs retain the distinct documented `gha:` run identifier in
-     [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), not a local
-     Device ID. The Windlass local requirement neither removes upstream optionality nor changes CI
-     attribution.
-   - Do not use
-     [StepSecurity Dev Machine Guard Package Config Policies](https://docs.stepsecurity.io/developer-machines/device-policy/policies)
-     for this local policy. They write real suffixed credentials to `~/.npmrc` or `~/.netrc`
-     (`_netrc` on Windows), contrary to the Windlass process-only credential requirement. Device
-     identity may supply attribution, but these package-config policies are not an approved secret
-     delivery mechanism.
+Trusted CI retrieves the key from BWS by secret UUID at runtime and uses the `gha:` run identifier
+in [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), never a
+developer's configuration or Device ID. Do not duplicate the registry key in GitHub secrets or
+variables. Untrusted jobs receive neither credential.
 
 ### Local Client Integration
 
-These requirements apply to explicitly provisioned authorized-member machines. Follow the detailed
-npm, pnpm, and Bun instructions and fnox trust boundaries in
-[Secrets Management: Bind Credentials to the Approved Device](./secrets-management.md#bind-credentials-to-the-approved-device).
-Secure Registry uses the fixed host `registry.stepsecurity.io`; its endpoints do not vary by device
-or account. Use the fixed ecosystem-specific values in
-[Package Manager Configuration: Secure Registry endpoints](./package-manager-configuration.md#secure-registry-endpoints).
-Obtain the tenant username and credential placement from the authenticated in-app
-[Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide).
-Use standard client documentation only for client-specific configuration mechanics, not for Secure
-Registry endpoints or credential placement. Do not reuse one ecosystem's configuration as a
-universal integration. Do not force Secure Registry selection through committed project
-configuration. External contributors without the per-user configuration below retain their normal
-public sources, and any existing project-level override must not defeat that behavior.
+Start with
+[Dev Machine Guard: Package Config Policies](./dev-machine-guard.md#package-config-policies). Local
+Secure Registry use does not require BWS access. Use native per-user settings for clients outside
+policy coverage. Only the
+[approved credential fields](./dev-machine-guard.md#approved-credential-files) may store the literal
+[Low-risk public-read key](./secrets-management.md#risk-tiers). Keep protected routes and
+credentials out of project configuration so external contributors retain public defaults.
 
-Use the client-specific mechanisms below with the approved fnox flow for the exact client and
-version. Repeat the applicable [Verification and Audit](#verification-and-audit) checks after any
-client, OS, routing, or credential-delivery change.
+StepSecurity can accept requests without source attribution. Windlass requires
+`<key>::dev:<device-id>` for direct local clients. Use the exact resolved Device ID of the approved
+[Developer Machine](https://docs.stepsecurity.io/developer-machines/devices), including any
+configured `STEPSEC_DEVICE_ID` override. Do not infer it from a hardware serial. The suffix
+identifies a reported source; it does not enroll or authenticate the device, prove possession, or
+replace API-key authentication.
 
-In the URL-userinfo rows, `<encoded-dev-id>` means the percent-encoded form of the complete
-`dev:<STEPSEC_DEVICE_ID>` identifier, so the password is `<raw-key>::<encoded-dev-id>`.
-Percent-encode identifier components required by the URL userinfo component; do not persist the
-resulting URL. Outside URL userinfo, the runtime password remains the literal
-`<raw-key>::dev:<STEPSEC_DEVICE_ID>`. Do not URL-encode Bearer-token values, including Cargo and
-Terraform tokens.
-
-Choose credential delivery by authentication scheme using
-[Secrets Management: Default credential proxy with sandbox](./secrets-management.md#default-credential-proxy-with-sandbox).
-Proxy plus sandbox is the default whenever the client sends a literal placeholder in a supported
-header or query parameter. Use exec only when proxy cannot represent the credential or is
-incompatible with the client. Exec-only adapters follow the composition and persistence rules in
-[Secrets Management: Fallback process-scoped exec](./secrets-management.md#fallback-process-scoped-exec).
-The detailed client procedures linked below are the canonical instructions.
-
-| Client                                                                                                                     | Delivery model and canonical guidance                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| :------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [npm](https://docs.npmjs.com/cli/v11/configuring-npm/npmrc)                                                                | Per-user `~/.npmrc`; proxy+sandbox by default. Follow [Configure npm and Bun](./package-manager-configuration.md#configure-npm-and-bun). External contributors retain the public registry.                                                                                                                                                                                                                                                                                                               |
-| [Bun](https://bun.com/docs/pm/npmrc)                                                                                       | Per-user `~/.npmrc`; proxy+sandbox by default. Follow [Configure npm and Bun](./package-manager-configuration.md#configure-npm-and-bun). External contributors retain the public registry.                                                                                                                                                                                                                                                                                                               |
-| [pnpm](https://pnpm.io/npmrc)                                                                                              | Trusted per-user `auth.ini`; proxy+sandbox by default. Follow [Configure pnpm](./package-manager-configuration.md#configure-pnpm). External contributors retain the public registry.                                                                                                                                                                                                                                                                                                                     |
-| PyPI: [pip](https://pip.pypa.io/en/stable/topics/authentication/) / [uv](https://docs.astral.sh/uv/reference/environment/) | Exec-only for URL-userinfo credentials. Follow [Configure uv](./package-manager-configuration.md#configure-uv) for the process-only adapter and persistence boundary. External contributors retain PyPI.                                                                                                                                                                                                                                                                                                 |
-| [Maven](https://maven.apache.org/settings.html)                                                                            | Per-user `${user.home}/.m2/settings.xml` for nonsecret mirror/repository configuration and `${env.NAME}` placeholders. Do not put the protected registry in project configuration or a literal password in any settings file.                                                                                                                                                                                                                                                                            |
-| [Gradle](https://docs.gradle.org/current/userguide/build_environment.html)                                                 | Reviewed per-user init scripts in `GRADLE_USER_HOME` for registry routing and lazy environment providers or fnox-provided process values. Treat init scripts as executable code; do not put the protected registry or literal credentials in project configuration. Review [configuration-cache security](https://docs.gradle.org/current/userguide/configuration_cache.html) and test retained state with a synthetic secret.                                                                           |
-| [NuGet/.NET](https://learn.microsoft.com/en-us/nuget/consume-packages/consuming-packages-authenticated-feeds)              | User-level `NuGet.Config` for protected sources and process `NuGetPackageSourceCredentials_<source>` with the exact source name or `%NAME%` environment macros. Do not add the protected source to repository configuration or put a literal password in `ClearTextPassword`.                                                                                                                                                                                                                            |
-| [Go](https://go.dev/ref/mod)                                                                                               | Exec-only for URL-userinfo credentials. Follow [Configure Go](./package-manager-configuration.md#configure-go) for the process-only adapter and persistence boundary. External contributors retain the default module proxy.                                                                                                                                                                                                                                                                             |
-| RubyGems / [Bundler](https://bundler.io/man/bundle-config.1.html)                                                          | Exec-only for Basic-auth credentials: use a fnox-provided process `BUNDLE_<HOST>` with Bundler's documented host mapping. Never persist credentials with `bundle config`. [RubyGems `GEM_HOST_API_KEY`](https://guides.rubygems.org/environment-variables/) is push-only, not a Bundler read integration.                                                                                                                                                                                                |
-| [Cargo](https://doc.rust-lang.org/cargo/reference/registry-authentication.html)                                            | Per-user `$CARGO_HOME/config.toml`; proxy+sandbox by default for Bearer credentials. Follow [Configure Cargo](./package-manager-configuration.md#configure-cargo). External contributors retain crates.io.                                                                                                                                                                                                                                                                                               |
-| Packagist / [Composer](https://getcomposer.org/doc/articles/authentication-for-private-packages.md)                        | Per-user `$COMPOSER_HOME/config.json` for protected repository routing, not project `composer.json`. Exec-only for HTTP Basic: fnox supplies process `COMPOSER_AUTH` with the approved host and runtime suffixed password. No `composer config -g` secret or persistent `auth.json` credential.                                                                                                                                                                                                          |
-| [Terraform](https://developer.hashicorp.com/terraform/cli/config/config-file)                                              | Per-user `~/.terraformrc` on non-Windows or `%APPDATA%\terraform.rc` on Windows for the Setup Guide's services block. Proxy+sandbox by default with `env = "TF_TOKEN_registry_terraform_io"`. Before invoking Terraform, verify `STEPSEC_DEVICE_ID` against the resolved `device_id`, then append `::dev:${STEPSEC_DEVICE_ID}` to the generated placeholder in the proxy child, never to the raw key. No `credentials` block or token file; do not URL-encode the token. Terraform support remains Beta. |
-
-Use exec only when proxy cannot be used: the client applies Basic/base64 or another transformation
-that removes the literal placeholder, the credential must be constructed in URL userinfo, the URL
-path, or a request body, or the client cannot use the fnox proxy and CA settings. Do not select exec
-merely because a client is outside the npm ecosystem. For every proxy-compatible client, verify
-placeholder injection for the exact client version and authentication scheme across metadata and
-download requests as part of [Verification and Audit](#verification-and-audit). **Never assume proxy
-compatibility** from support for standard proxy variables or another client's result.
-
-Exec exposes the actual raw registry key to the selected adapter, which constructs the required
-runtime credential in memory. The adapter, client, and their descendants can read or disclose the
-resulting credential, so run only reviewed, trusted commands and do not expose it to untrusted
-lifecycle scripts.
+| Client                                                                                                     | Local configuration                                                                                                 |
+| :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| [npm and Bun](./dev-machine-guard.md#configure-npm-and-bun), [pnpm](./dev-machine-guard.md#configure-pnpm) | Dev Guard npm policy: `~/.npmrc` registry and scoped token.                                                         |
+| [uv and pip](./dev-machine-guard.md#configure-uv)                                                          | Dev Guard PyPI policy: per-user index settings and `~/.netrc`; uv uses `authenticate = "always"`.                   |
+| [Go](./dev-machine-guard.md#configure-go)                                                                  | Dev Guard Go policy: `go/env` with `GOPROXY`, `GOAUTH=netrc` and `~/.netrc`. No direct fallback.                    |
+| [Cargo](./dev-machine-guard.md#configure-cargo)                                                            | Source replacement in `~/.cargo/config.toml`, token in `~/.cargo/credentials.toml`.                                 |
+| [Terraform](./dev-machine-guard.md#configure-terraform) (Beta)                                             | User CLI services and `registry.terraform.io` credentials block.                                                    |
+| [Maven](./dev-machine-guard.md#configure-maven)                                                            | `~/.m2/settings.xml` mirror and matching server password.                                                           |
+| [Gradle](./dev-machine-guard.md#configure-gradle)                                                          | Per-user init configuration for routing and `gradle.properties` for credentials, or an artifact repository manager. |
+| [NuGet](./dev-machine-guard.md#configure-nuget)                                                            | User `NuGet.Config` source and matching `ClearTextPassword`.                                                        |
+| [Bundler](./dev-machine-guard.md#configure-bundler)                                                        | `~/.bundle/config` mirror and host credentials.                                                                     |
+| [Composer](./dev-machine-guard.md#configure-composer)                                                      | `$COMPOSER_HOME/config.json` routing and `auth.json` HTTP Basic credentials.                                        |
 
 ### Ecosystem-Specific Routing Requirements
 
@@ -407,11 +324,6 @@ Keep Tarball URL Rewriting enabled in the organization registry settings. Withou
 tarball URLs in npm metadata can send the actual download directly to the public npm registry,
 bypassing Secure Registry and its Policy Evaluations. Verify download entries, not just metadata
 requests.
-
-When an explicitly provisioned authorized Windlass member requires npm authentication locally, that
-member must use the BWS-backed fnox configuration in
-[Secrets Management: Inject Secrets for Local Commands](./secrets-management.md#inject-secrets-for-local-commands).
-Do not place literal tokens in `.npmrc` or inject them into a persistent shell environment.
 
 #### Packagist (PHP)
 
@@ -453,35 +365,33 @@ enable or disable checksum verification. Leave this setting off unless build run
 
 ### Verification and Audit
 
-Repository maintainers must perform the following verification during initial onboarding and after
-every routing, client-version, OS, credential-delivery, or attribution change. Record the evidence
-for the exact client and version, and repeat every applicable check for the affected integration:
+Repository maintainers must verify each integration at onboarding, after routing, policy,
+client-version, OS, credential, or device identity changes, and whenever an audit reveals a
+mismatch. These are not per-command checks. Record the client, version, route, and results without
+recording credentials.
 
 1. For a local client, record the applicable fixed endpoint from
-   [Package Manager Configuration](./package-manager-configuration.md#secure-registry-endpoints),
+   [Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#secure-registry-endpoints),
    then review the authenticated in-app Secure Registry Setup Guide and record the tenant username,
    credential placement, and encoding requirements used. The public guide, agent instructions, and
    standard client documentation do not by themselves verify local credential placement.
-2. Before using a real credential, run the exact fnox proxy or exec command and client with a
-   synthetic invalid key and synthetic Device ID. Inspect effective configuration and persistent
-   state for both the raw and suffixed synthetic markers. Confirm that only nonsecret routing and
-   approved placeholders persist in repository and user configuration, credential files, shell
-   profiles, scripts, logs, lockfiles, and client caches. Include every client-specific location
-   above and Gradle configuration-cache entries; any synthetic-secret persistence fails the
-   integration.
-3. Confirm that `STEPSEC_DEVICE_ID` is provisioned with the exact resolved `device_id` before
-   launching the credentialed client. This is a procedural identity check; do not claim that fnox
-   `if_missing` or package-client placeholder behavior automatically enforces it. Upstream
-   attribution optionality is not a reason to allow an unattributed Windlass local request.
-4. Resolve package metadata and perform an actual package download or installation through the live
-   approved Secure Registry.
+2. Test the native client with an invalid synthetic key and synthetic Device ID in an isolated test
+   profile before live use. Check effective paths, ownership and `0600` permissions or user-only
+   ACLs. Only the designated per-user credential fields may persist synthetic or real literal
+   suffixed credentials. Check again after live use. Reject all other copies, including raw or
+   encoded values in repository files, lockfiles, URLs, scripts, shell profiles, history, logs,
+   backups, artifacts, and caches (including uv, Go and Gradle configuration caches). Never pass
+   credentials in arguments or print matches. CI must not retain retrieved credentials.
+3. For local clients, match the configured suffix to the approved machine's resolved `device_id`.
+   For trusted CI, check BWS retrieval and the expected `gha:` identifier instead.
+4. Resolve fresh metadata and download an uncached package through the live integration. Verify
+   [direct Terraform archives](#terraform) separately.
 5. Open
    [Policy Evaluations](https://docs.stepsecurity.io/packages/secure-registry/policy-evaluations)
    and filter by the expected ecosystem, package, and source. For an authorized-member machine,
    follow the source to the exact **Developer Machine** whose recorded Device ID matches the
-   approved device. Confirm that every expected request has exactly `dev:<STEPSEC_DEVICE_ID>` for
-   that device; a missing identifier, a different device, or a raw-key-only request fails
-   verification.
+   approved device. Confirm that every expected local request has exactly `dev:<device-id>` for that
+   device; a missing identifier, a different device, or a raw-key-only request fails verification.
 6. Confirm that both metadata and applicable download requests appear and that their outcomes match
    the intended policy:
    - **Allowed**: no enabled blocking control matched.
@@ -492,10 +402,8 @@ for the exact client and version, and repeat every applicable check for the affe
 7. Expand modified or blocked entries to confirm the applied control and reason.
 8. Treat missing metadata or download entries, an unexpected source or outcome, a Developer Machine
    mismatch, incorrect `dev:` attribution, or any failed identity or persistence check as failed
-   integration verification. Do not assume that a configured registry URL proves enforcement.
-   **Installation success or a fnox injection audit entry alone is insufficient**: the former can
-   bypass the registry, and the latter does not prove registry receipt, exact device attribution, or
-   non-persistence.
+   integration verification. Correct the configuration and repeat the checks. Neither a configured
+   registry URL nor installation success proves enforcement.
 
 Policy Evaluations provide registry-request evidence. They do not replace lockfile review,
 Dependency Review, OSV Scanner, release provenance, SBOM attestations, or artifact verification.
