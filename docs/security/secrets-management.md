@@ -563,7 +563,9 @@ An exec-only adapter is a reviewed command that implements all of these requirem
 - Read `STEPSECURITY_REGISTRY_KEY` and `STEPSEC_DEVICE_ID` only from its process environment, never
   from a secret-bearing argument, file, or standard input.
 - Refuse to start the client when either required value is missing or unresolved. Preserve the exact
-  resolved `device_id` and authenticated Setup Guide endpoint used by the approved device.
+  resolved `device_id`, and use the fixed ecosystem-specific endpoint in
+  [Package Manager Configuration](./package-manager-configuration.md#secure-registry-endpoints);
+  Secure Registry endpoints do not vary by device or account.
 - Construct the final credential in memory with the client-specific suffix and encoding. Keep raw
   and composed credentials out of command arguments, files, logs, shell traces, and diagnostics.
 - Expose only the intended client variable, such as `UV_DEFAULT_INDEX` or `GOPROXY`, and unset the

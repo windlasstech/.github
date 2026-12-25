@@ -337,8 +337,10 @@ Package-manager registry configuration is ecosystem-specific.
 These requirements apply to explicitly provisioned authorized-member machines. Follow the detailed
 npm, pnpm, and Bun instructions and fnox trust boundaries in
 [Secrets Management: Bind Credentials to the Approved Device](./secrets-management.md#bind-credentials-to-the-approved-device).
-For every client, obtain the actual registry URL, tenant username, and credential placement from the
-authenticated in-app
+Secure Registry uses the fixed host `registry.stepsecurity.io`; its endpoints do not vary by device
+or account. Use the fixed ecosystem-specific values in
+[Package Manager Configuration: Secure Registry endpoints](./package-manager-configuration.md#secure-registry-endpoints).
+Obtain the tenant username and credential placement from the authenticated in-app
 [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide).
 Use standard client documentation only for client-specific configuration mechanics, not for Secure
 Registry endpoints or credential placement. Do not reuse one ecosystem's configuration as a
@@ -455,10 +457,11 @@ Repository maintainers must perform the following verification during initial on
 every routing, client-version, OS, credential-delivery, or attribution change. Record the evidence
 for the exact client and version, and repeat every applicable check for the affected integration:
 
-1. For a local client, review the authenticated in-app Secure Registry Setup Guide and record the
-   exact registry URL, tenant username, credential placement, and encoding requirements used. The
-   public guide, agent instructions, and standard client documentation do not by themselves verify
-   local credential placement.
+1. For a local client, record the applicable fixed endpoint from
+   [Package Manager Configuration](./package-manager-configuration.md#secure-registry-endpoints),
+   then review the authenticated in-app Secure Registry Setup Guide and record the tenant username,
+   credential placement, and encoding requirements used. The public guide, agent instructions, and
+   standard client documentation do not by themselves verify local credential placement.
 2. Before using a real credential, run the exact fnox proxy or exec command and client with a
    synthetic invalid key and synthetic Device ID. Inspect effective configuration and persistent
    state for both the raw and suffixed synthetic markers. Confirm that only nonsecret routing and
