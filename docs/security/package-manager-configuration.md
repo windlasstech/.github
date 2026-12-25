@@ -1,6 +1,8 @@
 # Package Manager Configuration
 
-> [!NOTE] This page is part of the Windlass organization security policy. Complete
+> [!NOTE]
+>
+> This page is part of the Windlass organization security policy. Complete
 > [Secrets Management: Bind Credentials to the Approved Device](./secrets-management.md#bind-credentials-to-the-approved-device)
 > and review the
 > [committed fnox configuration](./secrets-management.md#review-the-committed-configuration) before
@@ -12,16 +14,33 @@ Windlass credentials. Authorized members configure registry routing and credenti
 trusted per-user locations. Remove any project-level setting that would independently select the
 protected registry for credential-less contributors.
 
+## Secure Registry endpoints
+
+Secure Registry endpoints are fixed; they do not vary by device or account. Use these values from
+the [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+without substituting a tenant- or device-specific hostname:
+
+| Ecosystem                   | Fixed endpoint                                             |
+| :-------------------------- | :--------------------------------------------------------- |
+| JavaScript (npm, Bun, pnpm) | `https://registry.stepsecurity.io/javascript`              |
+| PyPI                        | `https://registry.stepsecurity.io/python`                  |
+| Maven                       | `https://registry.stepsecurity.io/java`                    |
+| NuGet/.NET                  | `https://registry.stepsecurity.io/dotnet`                  |
+| Go                          | `https://registry.stepsecurity.io/go`                      |
+| RubyGems                    | `https://registry.stepsecurity.io/ruby`                    |
+| Cargo                       | `https://registry.stepsecurity.io/rust`                    |
+| Packagist (PHP)             | `https://registry.stepsecurity.io/php`                     |
+| Terraform providers         | `https://registry.stepsecurity.io/terraform/v1/providers/` |
+| Terraform modules           | `https://registry.stepsecurity.io/terraform/v1/modules/`   |
+
 ## Configure npm and Bun
 
-Do not commit a project `.npmrc` for this integration. Authorized members configure the approved
-registry and environment references in their per-user `~/.npmrc`. Replace both placeholders below
-with the exact registry URL and matching auth scope from the authenticated Setup Guide before
-writing or using this configuration:
+Do not commit a project `.npmrc` for this integration. Authorized members configure the fixed Secure
+Registry JavaScript endpoint and environment references in their per-user `~/.npmrc`:
 
 ```ini
-registry=<VERIFIED_STEPSECURITY_NPM_REGISTRY_URL>
-//<VERIFIED_STEPSECURITY_NPM_REGISTRY_SCOPE>:_authToken=${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}
+registry=https://registry.stepsecurity.io/javascript
+//registry.stepsecurity.io/javascript/:_authToken=${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}
 ```
 
 External contributors without that user file retain npm and Bun's default public registry. The
@@ -34,15 +53,14 @@ within the resulting header. Keep literal credentials out of every configuration
 An optional generator for the same user file is:
 
 ```sh
-npm config set --location=user registry '<VERIFIED_STEPSECURITY_NPM_REGISTRY_URL>'
-npm config set --location=user //<VERIFIED_STEPSECURITY_NPM_REGISTRY_SCOPE>:_authToken '${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}'
+npm config set --location=user registry 'https://registry.stepsecurity.io/javascript'
+npm config set --location=user //registry.stepsecurity.io/javascript/:_authToken '${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}'
 ```
 
-Replace the endpoint and scope placeholders before running these commands. Use single quotes exactly
-as shown so the shell persists the credential placeholders rather than expanding them. Do not use
-backslash-escaped placeholders or `--location=project`. If the generator is used, run it with
-synthetic environment values and review the resulting file before use. Never run the Setup Guide's
-raw-key `npm config set` form locally.
+Use single quotes exactly as shown so the shell persists the credential placeholders rather than
+expanding them. Do not use backslash-escaped placeholders or `--location=project`. If the generator
+is used, run it with synthetic environment values and review the resulting file before use. Never
+run the Setup Guide's raw-key `npm config set` form locally.
 
 The fnox sandbox hides the default user `~/.npmrc`, so merge `sandbox_allow_read = ["~/.npmrc"]`
 into the existing `[proxy]` table. If `NPM_CONFIG_USERCONFIG` or XDG configuration selects another
@@ -92,16 +110,14 @@ Authorized members write the registry and the literal credential placeholder to 
 auth file:
 
 ```sh
-pnpm config set registry '<VERIFIED_STEPSECURITY_NPM_REGISTRY_URL>'
-pnpm config set //<VERIFIED_STEPSECURITY_NPM_REGISTRY_SCOPE>:_authToken '${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}'
+pnpm config set registry 'https://registry.stepsecurity.io/javascript'
+pnpm config set //registry.stepsecurity.io/javascript/:_authToken '${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}'
 ```
 
-Replace the endpoint and scope placeholders with the authenticated Setup Guide values before running
-these commands. The default global location writes these settings to the user's `auth.ini`. Single
-quotes preserve `${STEPSECURITY_REGISTRY_KEY}` and `${STEPSEC_DEVICE_ID}` even when those variables
-have values. Never replace the auth argument with an expanded or resolved key. Do not add
-`--location=project`, redirect the commands into a repository file, or use a repository path through
-a config override.
+The default global location writes these settings to the user's `auth.ini`. Single quotes preserve
+`${STEPSECURITY_REGISTRY_KEY}` and `${STEPSEC_DEVICE_ID}` even when those variables have values.
+Never replace the auth argument with an expanded or resolved key. Do not add `--location=project`,
+redirect the commands into a repository file, or use a repository path through a config override.
 
 Locate the global config path with `pnpm config get globalconfig`; `auth.ini` is beside that file.
 The official path rules use `XDG_CONFIG_HOME` when set and platform defaults otherwise. Do not
@@ -135,9 +151,8 @@ is unavailable.
 ## Configure uv
 
 Require uv `>=0.4.23` and use `UV_DEFAULT_INDEX` for the default index. `UV_INDEX_URL` is
-deprecated. Use the exact tenant username and registry URL from the authenticated Setup Guide. The
-Secure Registry endpoint is `https://registry.stepsecurity.io/python`, and the process value has
-this shape:
+deprecated. Use the exact tenant username from the authenticated Setup Guide with the fixed Secure
+Registry PyPI endpoint `https://registry.stepsecurity.io/python`. The process value has this shape:
 
 ```text
 UV_DEFAULT_INDEX=https://<tenant-username>:<raw-key>::<encoded-dev-id>@registry.stepsecurity.io/python
@@ -171,9 +186,8 @@ synthetic-secret persistence check.
 
 ## Configure Go
 
-Use the exact tenant username and registry endpoint from the authenticated Setup Guide. The Go
-endpoint is `https://registry.stepsecurity.io/go`, and the process-scoped `GOPROXY` value has this
-shape:
+Use the exact tenant username from the authenticated Setup Guide with the fixed Secure Registry Go
+endpoint `https://registry.stepsecurity.io/go`. The process-scoped `GOPROXY` value has this shape:
 
 ```text
 GOPROXY=https://<tenant-username>:<raw-key>::<encoded-dev-id>@registry.stepsecurity.io/go
