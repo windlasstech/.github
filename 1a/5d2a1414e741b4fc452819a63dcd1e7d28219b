@@ -1,0 +1,49 @@
+SECURITY.md
+  s_3567b708593b9e::t_f0c60c3d459518 167-168,240-241
+  s_3567b708593b9e::t_0a26228577a85c 176-183,200-201
+  s_3567b708593b9e::t_9070d1bd475a47 300
+  s_3567b708593b9e::t_50d31708c92656 204
+  s_0573a064e495ec::t_c72b62d8257c21 13-16,164-165,205-206
+  s_ac9f1665cdff5b::t_01fd9f6ee82ba1 117,166,198-199,203,207-210,242-243,250
+  s_0e91ff6670ad73::t_a0c56ff72084e2 202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a5d2a1414e741b4fc452819a63dcd1e7d28219b",
+  "prompts": {},
+  "sessions": {
+    "s_0573a064e495ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d5140095dffepZRZiC4OuDIwmw",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_ac9f1665cdff5b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d5140095dffepZRZiC4OuDIwmw",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
