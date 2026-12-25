@@ -1,0 +1,31 @@
+[providers.keychain]
+type = "keychain"
+service = "com.windlasstech.bws"
+
+[providers.bws]
+type = "bitwarden-sm"
+project_id = "20977823-c2c1-4665-91c2-b52a011ab6be"
+
+[secrets]
+BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
+STEPSECURITY_REGISTRY_KEY = { provider = "bws", value = "STEPSECURITY_REGISTRY_KEY", if_missing = "error", env = "exec" }
+
+[proxy]
+egress = "strict"
+sandbox = true
+audit = true
+# Public Socket package-verdict API; no credential substitution.
+allow_domains = ["firewall-api.socket.dev"]
+# The user file must contain only the approved registry and placeholders.
+sandbox_allow_read = ["~/.npmrc"]
+sandbox_allow_write = [
+  "~/.npm",
+  "~/.bun/install/cache",
+]
+
+[[proxy.rules]]
+secret = "STEPSECURITY_REGISTRY_KEY"
+domain = "registry.stepsecurity.io"
+header = "authorization"
+methods = ["GET"]
+# Deliberately no paths: scoped npm metadata contains encoded slashes.
