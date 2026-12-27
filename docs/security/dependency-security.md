@@ -30,9 +30,10 @@ dependency security. Contribution access is separate from build and administrati
 All projects must commit dependency lockfiles to version control to ensure reproducible builds and
 enable security auditing.
 
-## Dependency Defense Overview
+## Dependency Defense in Depth
 
-Dependency security uses layered controls so each tool covers a different point in the lifecycle:
+Dependency security applies **Defense in Depth** through complementary controls at different
+lifecycle stages, reducing reliance on any single tool:
 
 | Control               | Timing                          | Scope                                         | Primary outcome                                           |
 | :-------------------- | :------------------------------ | :-------------------------------------------- | :-------------------------------------------------------- |
@@ -114,13 +115,34 @@ managers default to 1 day — and it satisfies the Semgrep cooldown rules, which
 
 #### Cooldown Rationale
 
-**Why cooldowns matter:**
+##### Why cooldowns matter
 
-- Most malicious packages are detected within 24-72 hours of publication
-- 7-day cooldown provides comfortable safety margin for community detection
-- Organizations with cooldowns were not exposed during major incidents (e.g., Nx, xz utils backdoor)
+- **Purpose and tradeoff:** Cooldowns are a first line of defense, not a guarantee. They delay
+  adoption so researchers, registries and downstream users have time to identify and respond to
+  malicious releases. The 7-day baseline balances exposure reduction against delayed routine feature
+  and bug-fix updates. A longer delay still cannot eliminate long-tail risk and can unnecessarily
+  postpone useful updates.
+- **npm evidence:**
+  [Tassio et al., _Hurry Up and Wait: Malware Detection Timelines and Minimum Release Age for npm_](https://doi.org/10.1145/3848003.3848013)
+  measured publication-to-advisory-publication time as a proxy for detection. Among 226 malicious
+  versions with usable publication timestamps, 50% had an advisory by approximately 18 hours and 69%
+  by approximately 8 days; the download-weighted analysis reached 94.2% by approximately 8 days.
+  Advisory publication can lag actual detection or removal. These findings make a 7-day baseline a
+  defensible tradeoff close to the study's approximately 8-day download-weighted window, not a
+  guarantee of safety.
+- **PyPI evidence:**
+  [PyRank's removal and quarantine dataset](https://pyrank.org/advisories/time-on-pypi/) compares
+  advisory-associated package upload times with PyPI changelog events. As of 12026-12-26, it reports
+  93.1% of recorded cases ending within 3 days and 95.7% within 7 days. These figures measure
+  recorded removal or quarantine, not first detection, and do not establish how long malicious code
+  was actually available or how quickly PyPI responded.
+- **Reassessment:** Do not combine these different endpoints or generalize them across ecosystems.
+  Attack and response practices change, and older samples may not represent current conditions.
+  Review the baseline against current ecosystem data and incident experience. Cooldown remains one
+  layer in the Defense in Depth strategy; no delay covers the entire long tail or replaces review,
+  scanning and response controls.
 
-**SemVer-specific delays:**
+##### SemVer-specific delays
 
 - **Patch (z in x.y.z)**: Bug fixes only; shortest cooldown acceptable
 - **Minor (y in x.y.z)**: New features; moderate cooldown for API stability verification
@@ -166,7 +188,7 @@ updates:
         patterns: ["*"]
         update-types: ["patch"]
     reviewers:
-      - "windlass-tech/security-team"
+      - "windlasstech/security-team"
 ```
 
 #### Install-Time Release-Age Gates
@@ -259,8 +281,8 @@ above. They do not replace or relax the organization baseline.
 
 Windlass security owners manage issuance and rotation of the shared key across ecosystems. Keep the
 canonical unsuffixed `STEPSECURITY_REGISTRY_KEY` in Bitwarden Secrets Manager (BWS). Coordinate
-changes across BWS, Dev Guard policies, and manually configured clients. Verify each affected route
-after rotation.
+changes across BWS, Dev Machine Guard policies, and manually configured clients. Verify each
+affected route after rotation.
 
 Repository maintainers must integrate each supported ecosystem without forcing protected sources on
 external contributors. For direct local access, follow
@@ -289,8 +311,10 @@ Start with
 Secure Registry use does not require BWS access. Use native per-user settings for clients outside
 policy coverage. Only the
 [approved credential fields](./dev-machine-guard.md#approved-credential-files) may store the literal
-[Low-risk public-read key](./secrets-management.md#risk-tiers). Keep protected routes and
-credentials out of project configuration so external contributors retain public defaults.
+Secure Registry key. See the
+[Secure Registry key risk assessment](./secrets-management.md#secure-registry-assessment) for its
+public-package read-only scope and Low classification. Keep protected routes and credentials out of
+project configuration so external contributors retain public defaults.
 
 StepSecurity can accept requests without source attribution. Windlass requires
 `<key>::dev:<device-id>` for direct local clients. Use the exact resolved Device ID of the approved
@@ -301,9 +325,9 @@ replace API-key authentication.
 
 | Client                                                                                                     | Local configuration                                                                                                 |
 | :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| [npm and Bun](./dev-machine-guard.md#configure-npm-and-bun), [pnpm](./dev-machine-guard.md#configure-pnpm) | Dev Guard npm policy: `~/.npmrc` registry and scoped token.                                                         |
-| [uv and pip](./dev-machine-guard.md#configure-uv)                                                          | Dev Guard PyPI policy: per-user index settings and `~/.netrc`; uv uses `authenticate = "always"`.                   |
-| [Go](./dev-machine-guard.md#configure-go)                                                                  | Dev Guard Go policy: `go/env` with `GOPROXY`, `GOAUTH=netrc` and `~/.netrc`. No direct fallback.                    |
+| [npm and Bun](./dev-machine-guard.md#configure-npm-and-bun), [pnpm](./dev-machine-guard.md#configure-pnpm) | Dev Machine Guard npm policy: `~/.npmrc` registry and scoped token.                                                 |
+| [uv and pip](./dev-machine-guard.md#configure-uv)                                                          | Dev Machine Guard PyPI policy: per-user index settings and `~/.netrc`; uv uses `authenticate = "always"`.           |
+| [Go](./dev-machine-guard.md#configure-go)                                                                  | Dev Machine Guard Go policy: `go/env` with `GOPROXY`, `GOAUTH=netrc` and `~/.netrc`. No direct fallback.            |
 | [Cargo](./dev-machine-guard.md#configure-cargo)                                                            | Source replacement in `~/.cargo/config.toml`, token in `~/.cargo/credentials.toml`.                                 |
 | [Terraform](./dev-machine-guard.md#configure-terraform) (Beta)                                             | User CLI services and `registry.terraform.io` credentials block.                                                    |
 | [Maven](./dev-machine-guard.md#configure-maven)                                                            | `~/.m2/settings.xml` mirror and matching server password.                                                           |
@@ -676,6 +700,9 @@ working reference consumer when wiring the PR diff scan and full scan into your 
 ### Dependency Cooldown
 
 - [OpenSSF Concise Guide for Developing More Secure Software](https://best.openssf.org/Concise-Guide-for-Developing-More-Secure-Software.html)
+- [Tassio et al., _Hurry Up and Wait: Malware Detection Timelines and Minimum Release Age for npm_](https://doi.org/10.1145/3848003.3848013)
+  ([author-hosted PDF](https://ldklab.github.io/assets/papers/scored26-relage.pdf))
+- [PyRank: How long do packages flagged as malicious stay on PyPI?](https://pyrank.org/advisories/time-on-pypi/)
 - [GitHub Dependabot cooldown configuration](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/optimizing-pr-creation-version-updates)
 - [Bun minimumReleaseAge](https://bun.com/docs/pm/cli/install#minimum-release-age)
 - [pnpm minimumReleaseAge](https://pnpm.io/settings#minimumreleaseage)
