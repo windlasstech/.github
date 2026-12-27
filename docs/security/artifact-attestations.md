@@ -26,8 +26,9 @@ delegate verification to a separate **verifier**.
   signer workflows for their repositories.
 - **Windlass security owners** govern attestation policy, trust boundaries, and exceptions.
 - **Trusted Windlass-managed CI/release jobs** are the only actors that receive the job-scoped
-  signing, OIDC, attestation, registry, and artifact-metadata permissions required to publish a
-  release. These permissions are not general human privileges.
+  signing, OIDC, attestation, and registry permissions required to publish a release. Grant
+  `artifact-metadata: write` only to jobs that publish linked-artifact records; it is not required
+  for every release. These permissions are not general human privileges.
 
 All released artifacts that consumers run, install, deploy, or download must include
 cryptographically signed artifact attestations. Attestations establish provenance and integrity by
