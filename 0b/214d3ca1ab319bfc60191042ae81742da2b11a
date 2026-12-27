@@ -1,0 +1,49 @@
+docs/security/dev-machine-guard.md
+  s_3567b708593b9e::t_8e5cf08990e61c 363
+  s_3567b708593b9e::t_8072089e07b0c8 377
+  s_3567b708593b9e::t_897912324f413b 467-469,473-475
+  s_3567b708593b9e::t_c421a7bb3827c2 362
+  s_3567b708593b9e::t_d7a739d7dd3c55 19-21
+  s_3567b708593b9e::t_3a8eea3715361e 371-376,378-404
+  s_3567b708593b9e::t_e490127e27a5b0 150-164,173-174
+  s_3567b708593b9e::t_c9ff7259f06ea2 166-167
+  s_3567b708593b9e::t_140070274132c5 483-484
+  s_3567b708593b9e::t_28a432028f638d 410-411
+  s_3567b708593b9e::t_9cecc62327131f 418-420
+  s_3567b708593b9e::t_d6c01ba004ab61 318-320,331-335
+  s_3567b708593b9e::t_b6b93cc488f998 93,109
+  s_3567b708593b9e::t_2329532b3b912d 68-74,88-89,96-98,171-172,470-472
+  s_3567b708593b9e::t_f71a253a393a66 347-348
+  s_3567b708593b9e::t_6406cb456236f9 55-61,65-67
+  s_3567b708593b9e::t_0bf7eaf6be83f0 91-92,421-425,448-450
+  s_3567b708593b9e::t_d3c57df335d6ba 346
+  s_3567b708593b9e::t_34b2f7ef527dea 446-447
+  s_3567b708593b9e::t_a1a04ae521035c 84-85,87,90,94-95,100-103,107-108,110-118,122-127
+  s_3567b708593b9e::t_a55aa1a9017b34 309-312
+  s_3567b708593b9e::t_3a8732442c899e 412-414
+  s_0e91ff6670ad73::t_4d31eb79765190 99,165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b214d3ca1ab319bfc60191042ae81742da2b11a",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
