@@ -1,0 +1,46 @@
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_4af52f5b076763 387-393
+  s_3567b708593b9e::t_d8c1c81267e97d 336-352,398-419,428-434,437-439
+  s_3567b708593b9e::t_9f5925b492cce4 427
+  s_3567b708593b9e::t_0503429f033897 56-58,64-69,72-73,75-77
+  s_3567b708593b9e::t_b1fbd6952b88fa 378-382
+  s_3567b708593b9e::t_60e73da82136f6 420
+  s_3567b708593b9e::t_335d7b3a73f204 536
+  s_3567b708593b9e::t_b3e05b79146b42 547-548
+  s_3567b708593b9e::t_ac167b2ad84682 84-85
+  s_3567b708593b9e::t_f83d1a1cf33188 301
+  s_3567b708593b9e::t_f59335aa9f5754 60-63
+  s_3567b708593b9e::t_5fe375fc13faa7 10-11
+  s_3567b708593b9e::t_0e9c6580a16979 186-187
+  s_3567b708593b9e::t_bac135e82f96c3 221-224
+  s_3567b708593b9e::t_2dfca4af098555 296-297
+  s_3567b708593b9e::t_e6f48b227b41e6 298-300
+  s_3567b708593b9e::t_c5b5558581fee3 383
+  s_3567b708593b9e::t_41a57256e7d44d 395-397
+  s_3567b708593b9e::t_2329532b3b912d 157-158,162-164,225-227,435-436
+  s_3567b708593b9e::t_ab0ff725598f88 374
+  s_3567b708593b9e::t_8db29d7a3f21e2 252,270,364
+  s_3567b708593b9e::t_d43321d4295aa7 353-363,365-373,376-377,394
+  s_3567b708593b9e::t_b251ee2a531bc0 375
+  s_3567b708593b9e::t_d42fd74bd30730 421-426
+  s_3567b708593b9e::t_14b60bf29e03bc 550
+  s_3567b708593b9e::t_0bf7eaf6be83f0 384-385
+  s_3567b708593b9e::t_ddf6cfd590ec56 386
+  s_3567b708593b9e::t_44be0cccff60e9 159-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bbb706ca6076ac6e238b9e61ee22d5e17a05bd47",
+  "prompts": {},
+  "sessions": {
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
