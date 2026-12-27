@@ -1,6 +1,7 @@
 # Dev Machine Guard and Package Manager Configuration
 
-> [!NOTE]  
+> [!NOTE]
+>
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
@@ -48,8 +49,10 @@ on local edits. Drift restoration does not rotate API keys or guarantee that req
 registry. Verify actual resolution and download requests in
 [Policy Evaluations](./dependency-security.md#verification-and-audit).
 
-Dev Machine Guard Package Config Policies do not cover Cargo or Terraform. Use the native per-user
-configuration for [Cargo](#configure-cargo) and [Terraform](#configure-terraform).
+> [!IMPORTANT]
+>
+> Dev Machine Guard Package Config Policies do **not** cover Cargo or Terraform. Use the native
+> per-user configuration for [Cargo](#configure-cargo) and [Terraform](#configure-terraform).
 
 ## Device Identity
 
@@ -65,9 +68,11 @@ credentialed use until any missing or mismatched ID or attribution is resolved.
 ## Credential File Lifecycle
 
 Windlass accepts **literal, device-suffixed credentials** in the managed and native per-user files
-above only for the [Low Secure Registry key](./secrets-management.md#secure-registry-assessment).
-Local clients need neither BWS nor fnox. For native unmanaged files, require `0600` or an equivalent
-user-only ACL. For Dev Guard-managed files, inspect permissions after provisioning and every
+above only for the Secure Registry key. See the
+[Secure Registry key risk assessment](./secrets-management.md#secure-registry-assessment) for its
+public-package read-only scope, Low classification and accepted residual exposure. Local clients
+need neither BWS nor fnox. For native unmanaged files, require `0600` or an equivalent user-only
+ACL. For Dev Machine Guard-managed files, inspect permissions after provisioning and every
 replacement: the agent must preserve user-only access without requiring manual edits. Do not chmod a
 managed file if the agent will rewrite it; report the policy or platform failure and stop
 credentialed use if user-only access cannot be maintained. Keep credentials out of repositories,
@@ -134,18 +139,20 @@ Examples show placeholders, not credentials. `<key>::dev:<device-id>` represents
 [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
 where required. Do not add a scheme prefix or URL-encode the token.
 
-For managed clients, the examples are verification targets, not instructions to maintain a second
-configuration. Change the assigned policy rather than copying examples into managed files. For
+**For managed clients, the examples are verification targets, not instructions to maintain a second
+configuration.** Change the assigned policy rather than copying examples into managed files. For
 unmanaged clients, edit only the approved native files. Follow
 [Dependency Security: Verification and Audit](./dependency-security.md#verification-and-audit) for
 lockfile, script, metadata and download checks.
 
 ### JavaScript (npm, Bun, pnpm)
 
-The Dev Guard npm policy manages `~/.npmrc` for npm, Bun and pnpm. Without printing the token,
-verify that the effective file has `registry=https://registry.stepsecurity.io/javascript` and a
-`//registry.stepsecurity.io/javascript/:_authToken` entry containing the approved device-suffixed
-credential. This is the policy verification target, not a hand-maintained recipe.
+> [!NOTE]
+>
+> The Dev Machine Guard npm policy manages `~/.npmrc` for npm, Bun and pnpm. Without printing the
+> token, verify that the effective file has `registry=https://registry.stepsecurity.io/javascript`
+> and a `//registry.stepsecurity.io/javascript/:_authToken` entry containing the approved
+> device-suffixed credential. This is the policy verification target, not a hand-maintained recipe.
 
 Keep **Tarball URL Rewriting** enabled. This exact registry-and-scope pair comes from the Setup
 Guide: the registry URL intentionally has no trailing slash, while `/javascript/` is the required
@@ -188,21 +195,29 @@ run `pnpm install --frozen-lockfile --ignore-scripts`.
 
 ### Configure the shared netrc entry
 
-The Dev Guard PyPI and Go policies manage `~/.netrc` (`_netrc` on Windows). Verify one host entry
-using the tenant from the authenticated Setup Guide and the approved device-suffixed credential:
-
-```text
-machine registry.stepsecurity.io login <tenant> password <key>::dev:<device-id>
-```
-
-`.netrc` matches the host rather than the full endpoint path. This single entry therefore applies to
-`/python` for pip and uv and to `/go` for Go. Do not create path-specific duplicate entries, URL
-credentials or a second credential store.
+> [!NOTE]
+>
+> The Dev Machine Guard PyPI and Go policies manage `~/.netrc` (`_netrc` on Windows). Verify one
+> host entry using the tenant from the authenticated Setup Guide and the approved device-suffixed
+> credential:
+>
+> ```text
+> machine registry.stepsecurity.io login <tenant> password <key>::dev:<device-id>
+> ```
+>
+> `.netrc` matches the host rather than the full endpoint path. This single entry therefore applies
+> to `/python` for pip and uv and to `/go` for Go. Do not create path-specific duplicate entries,
+> URL credentials or a second credential store.
 
 ### Configure uv
 
-The Dev Guard PyPI policy manages the per-user `uv.toml` and `pip.conf` in addition to the shared
-host entry. Check the default index in `uv.toml`:
+> [!NOTE]
+>
+> Pip and uv use the [shared host entry](#configure-the-shared-netrc-entry) for authentication. The
+> Dev Machine Guard PyPI policy manages the per-user `uv.toml` and `pip.conf` in addition to the
+> shared host entry. Do not add a public fallback index.
+
+Check the default index in `uv.toml`:
 
 ```toml
 [[index]]
@@ -219,24 +234,26 @@ For pip, verify that the managed user-level `pip.conf` selects the same PyPI end
 index-url = https://registry.stepsecurity.io/python
 ```
 
-Pip and uv use the [shared host entry](#configure-the-shared-netrc-entry) for authentication. Do not
-add a public fallback index. For uv, run `uv sync --locked` with the committed `uv.lock`. Use
-`--no-build` only when the project intentionally disables source builds; it is not a sandbox.
+For uv, run `uv sync --locked` with the committed `uv.lock`. Use `--no-build` only when the project
+intentionally disables source builds; it is not a sandbox.
 
 ### Configure Go
 
-The Dev Guard Go policy manages `GOPROXY` in the user's `go/env` and the
-[shared host entry](#configure-the-shared-netrc-entry) in `~/.netrc`. Require Go `1.24` or later for
-the documented `GOAUTH` behavior; older versions require a separately reviewed integration. Use
-native `GOAUTH=netrc`, which is Go's default authentication mode; `go env GOAUTH` must return
-`netrc`, not `off` or an unexpected helper. The effective settings must be:
+> [!NOTE]
+>
+> The Dev Machine Guard Go policy manages `GOPROXY` in the user's `go/env` and the
+> [shared host entry](#configure-the-shared-netrc-entry) in `~/.netrc`. Require Go `1.24` or later
+> for the documented `GOAUTH` behavior; older versions require a separately reviewed integration.
+> Use native `GOAUTH=netrc`, which is Go's default authentication mode; `go env GOAUTH` must return
+> `netrc`, not `off` or an unexpected helper. The effective settings must be:
+>
+> ```text
+> GOPROXY=https://registry.stepsecurity.io/go
+> GOAUTH=netrc
+> ```
+>
+> Do not append module paths, another proxy, or a `direct` fallback. Leave `GOSUMDB` at its default.
 
-```text
-GOPROXY=https://registry.stepsecurity.io/go
-GOAUTH=netrc
-```
-
-Do not append module paths, another proxy, or a `direct` fallback. Leave `GOSUMDB` at its default.
 Follow [Go checksum routing](./dependency-security.md#go) for `sum.golang.org` reachability. Review
 private-module exceptions; do not add `GOPRIVATE`, `GONOPROXY`, or `GONOSUMDB` for public modules.
 Start with reviewed `go.mod` and `go.sum`. Run `go mod tidy -diff` and require no differences; it
@@ -247,8 +264,8 @@ retrying. Do not use a mutating `go mod tidy` invocation to make a routine downl
 
 ### Configure Cargo
 
-Dev Guard does not manage Cargo. Configure crates.io source replacement and the built-in token
-provider in `$CARGO_HOME/config.toml`, which defaults to `~/.cargo/config.toml`:
+Dev Machine Guard does **not** manage Cargo. Configure crates.io source replacement and the built-in
+token provider in `$CARGO_HOME/config.toml`, which defaults to `~/.cargo/config.toml`:
 
 ```toml
 [registries.stepsecurity]
@@ -276,9 +293,9 @@ replacement does not cover them.
 
 ### Configure Terraform
 
-Dev Guard does not manage Terraform. Secure Registry support is **Beta** for Terraform CLI with
-`registry.terraform.io`. Keep normal project source addresses. Put both service routes and the
-literal token in `~/.terraformrc` or `%APPDATA%\terraform.rc` on Windows:
+Dev Machine Guard does **not** manage Terraform. Secure Registry support is **Beta** for Terraform
+CLI with `registry.terraform.io`. Keep normal project source addresses. Put both service routes and
+the literal token in `~/.terraformrc` or `%APPDATA%\terraform.rc` on Windows:
 
 ```hcl
 host "registry.terraform.io" {

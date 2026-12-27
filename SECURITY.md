@@ -200,9 +200,11 @@ normal public sources. On approved devices, authorized members use native per-us
 [Cargo and Terraform](./docs/security/dev-machine-guard.md#client-configuration) outside Dev Machine
 Guard policy coverage.
 
-Windlass accepts literal device-suffixed credentials in approved per-user files for the
-[Low public-package read-only key](./docs/security/secrets-management.md#secure-registry-assessment).
-Follow the
+Windlass accepts storing the Secure Registry key as a literal, device-suffixed credential in
+approved per-user files. The key permits read-only access to public packages and is classified as
+Low; see the
+[Secure Registry key risk assessment](./docs/security/secrets-management.md#secure-registry-assessment)
+for its scope and accepted residual risks. Follow the
 [Dev Machine Guard credential file lifecycle](./docs/security/dev-machine-guard.md#credential-file-lifecycle).
 Trusted CI retrieves `STEPSECURITY_REGISTRY_KEY` from BWS.
 
