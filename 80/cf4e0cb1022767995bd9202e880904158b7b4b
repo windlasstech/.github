@@ -1,0 +1,33 @@
+docs/security/dependency-security.md
+  s_3567b708593b9e::t_239b726be6c713 284-285,328-330
+  s_3567b708593b9e::t_1e2af1e85cca0d 125,127-135,139
+  s_3567b708593b9e::t_b6a2bf72b80701 314-317
+  s_3567b708593b9e::t_da0ac735da7784 120-124,126,136-138,140-143,703
+  s_3567b708593b9e::t_8e1f2c5db4e0c0 704-705
+  s_3567b708593b9e::t_515556c183fd5d 33,35-36
+  s_0e91ff6670ad73::t_2e4364173ad836 118-119,144-145,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80cf4e0cb1022767995bd9202e880904158b7b4b",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
