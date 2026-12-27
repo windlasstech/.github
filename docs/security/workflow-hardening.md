@@ -214,9 +214,14 @@ and the key access and primary/secondary rotation requirements in
 
 On authorized developer devices, use
 [Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#package-config-policies)
-for supported clients. Literal Secure Registry credentials may persist only in the native per-user
-files approved in [Credential File Lifecycle](./dev-machine-guard.md#credential-file-lifecycle).
-This local permission does not change CI secret boundaries. Never copy these files to runners.
+for managed npm/Bun/pnpm, pip/uv and Go. Their literal device-suffixed Secure Registry credentials
+may persist only in the native per-user files approved in
+[Credential File Lifecycle](./dev-machine-guard.md#credential-file-lifecycle). Manual clients use
+[BWS and fnox shell integration](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+with native interpolation or committed project `fnox.toml` derivations from the canonical unsuffixed
+key and machine-wide `STEPSEC_DEVICE_ID`; never persist raw or resolved keys in manual native files.
+This local split does not change CI secret boundaries. Never copy managed credential files to
+runners.
 
 Artifact repository managers and non-GitHub service clients must use the protected credential
 facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions

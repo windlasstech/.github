@@ -163,7 +163,11 @@ the companion documents linked below.
   package-manager integration and Policy Evaluations verification
 - Authorized members use
   [Dev Machine Guard Package Config Policies](./docs/security/dev-machine-guard.md#package-config-policies)
-  for supported Secure Registry clients on approved devices. Trusted CI continues to use BWS.
+  for managed Secure Registry clients on approved devices, including approved literal per-user
+  credentials. Manual clients use BWS and
+  [fnox shell integration](./docs/security/secrets-management.md#activate-the-low-risk-secure-registry-key)
+  with native interpolation or committed project `fnox.toml` derivations. Trusted CI continues to
+  use BWS.
 - [Secret risk tiers](./docs/security/secrets-management.md#risk-tiers) govern local delivery.
   GitHub Actions-only secrets default to native GitHub encrypted secrets.
 - Lockfiles committed, dependency review, OSV scanning
@@ -195,21 +199,21 @@ destinations, and verify package resolution and download requests in Policy Eval
 Registry complements lockfiles, Dependabot cooldowns, install-time release-age gates, Dependency
 Review, and OSV Scanner; it does not replace them.
 
-Do not force Secure Registry through committed client settings. External contributors retain their
-normal public sources. On approved devices, authorized members use native per-user settings for
-[Cargo and Terraform](./docs/security/dev-machine-guard.md#client-configuration) outside Dev Machine
-Guard policy coverage.
-
-Windlass accepts storing the Secure Registry key as a literal, device-suffixed credential in
-approved per-user files. The key permits read-only access to public packages and is classified as
-Low; see the
+Do not force Secure Registry through committed package-manager settings. External contributors
+retain their normal public sources. On approved devices, follow
+[client configuration](./docs/security/dev-machine-guard.md#client-configuration) for per-user setup
+and the
+[fnox activation procedure](./docs/security/secrets-management.md#activate-the-low-risk-secure-registry-key)
+for manual credential delivery. The key is classified as **Low** in the
+[Windlass secret risk-tier model for local credential delivery](./docs/security/secrets-management.md#risk-tiers);
+see the
 [Secure Registry key risk assessment](./docs/security/secrets-management.md#secure-registry-assessment)
-for its scope and accepted residual risks. Follow the
-[Dev Machine Guard credential file lifecycle](./docs/security/dev-machine-guard.md#credential-file-lifecycle).
-Trusted CI retrieves `STEPSECURITY_REGISTRY_KEY` from BWS.
+for the accepted managed-literal and manual-injection risks. Trusted CI retrieves
+`STEPSECURITY_REGISTRY_KEY` from BWS.
 
 Keep lockfiles committed and skip lifecycle scripts where supported. Run necessary reviewed scripts
-separately without access to registry credentials, including local credential files.
+separately without access to registry credentials, including local credential files and activated
+environments that do not explicitly require registry access.
 
 Detailed policy ownership, repository onboarding, ecosystem-specific routing requirements, and
 verification procedures are documented in
@@ -241,8 +245,11 @@ exists for a third-party action in use, the maintained replacement is preferred.
 
 Apply the [secret risk tiers](./docs/security/secrets-management.md#risk-tiers) before choosing
 local delivery. Treat unclassified secrets as High. For BWS and fnox procedures, see
-[Secrets Management](./docs/security/secrets-management.md). Neither tool is required for local
-[Secure Registry access](./docs/security/dev-machine-guard.md). Never commit credentials.
+[Secrets Management](./docs/security/secrets-management.md). Dev Machine Guard-managed Secure
+Registry clients need neither tool. Manual clients use the documented
+[BWS and fnox activation path](./docs/security/secrets-management.md#activate-the-low-risk-secure-registry-key)
+with the machine-wide `STEPSEC_DEVICE_ID` shared by Dev Machine Guard and native client
+configuration. Never commit credentials.
 
 Secrets needed only in GitHub Actions must use native GitHub encrypted secrets at the narrowest
 appropriate Organization, repository, or environment scope by default. Secrets needed on both

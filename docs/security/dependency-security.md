@@ -15,8 +15,10 @@ dependency security. Contribution access is separate from build and administrati
   StepSecurity dashboard access, BWS access, Secure Registry API keys, or other organization
   secrets. The ability to contribute a dependency change does not grant access to the systems or
   credentials used to build or verify it.
-- **Authorized Windlass members** use Dev Machine Guard on approved devices and native per-user
-  settings for clients outside policy coverage. Membership alone does not grant access.
+- **Authorized Windlass members** use Dev Machine Guard-managed settings for supported clients and
+  per-user routing with the documented
+  [BWS and fnox activation path](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+  for clients outside policy coverage.
 - **Repository maintainers** configure package-manager clients and repository routing, review
   manifests and lockfiles, and verify Secure Registry Policy Evaluations. These responsibilities do
   not transfer central policy or key ownership.
@@ -101,7 +103,8 @@ managers default to 1 day — and it satisfies the Semgrep cooldown rules, which
 | **Python/pip**            | 7-14 days | 14-21 days | 21-30 days | PyPI has slower yank response; conservative approach recommended                 |
 | **Go**                    | 7 days    | 7-14 days  | 14-21 days | Go modules are immutable; supply chain attacks less common but possible          |
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
+>
 > SemVer-based cooldown (`semver-major-days`, `semver-minor-days`, `semver-patch-days`) is only
 > supported by package ecosystems that use Semantic Versioning. Ecosystems like **GitHub Actions**,
 > **Docker**, **Terraform**, and **Bazel** only support `default-days`.
@@ -307,34 +310,32 @@ variables. Untrusted jobs receive neither credential.
 ### Local Client Integration
 
 Start with
-[Dev Machine Guard: Package Config Policies](./dev-machine-guard.md#package-config-policies). Local
-Secure Registry use does not require BWS access. Use native per-user settings for clients outside
-policy coverage. Only the
+[Dev Machine Guard: Package Config Policies](./dev-machine-guard.md#package-config-policies). Dev
+Machine Guard manages npm/Bun/pnpm, pip/uv and Go, including literal device-suffixed credentials in
+their approved per-user files. Manual clients follow
+[Activate the Low-Risk Secure Registry Key](./secrets-management.md#activate-the-low-risk-secure-registry-key).
+BWS stores only the canonical unsuffixed `STEPSECURITY_REGISTRY_KEY`; Dev Machine Guard, native
+client configuration and fnox derivations share the machine-wide `STEPSEC_DEVICE_ID`.
+
+Manual clients use native per-user interpolation where supported and `default` references in the
+committed project `fnox.toml` for the remaining clients. Follow the canonical
+[client configuration and credential matrix](./dev-machine-guard.md#client-configuration) for each
+client's exact setup. Manual native files must not persist raw or resolved keys. Only the managed
 [approved credential fields](./dev-machine-guard.md#approved-credential-files) may store the literal
 Secure Registry key. See the
 [Secure Registry key risk assessment](./secrets-management.md#secure-registry-assessment) for its
-public-package read-only scope and Low classification. Keep protected routes and credentials out of
-project configuration so external contributors retain public defaults.
+public-package read-only scope and Low classification.
+
+Package-manager routing remains in per-user device-global files, never project configuration, so
+external contributors retain public defaults. The project `fnox.toml` is committed by default and
+contains references and nonsecret templates only.
 
 StepSecurity can accept requests without source attribution. Windlass requires
 `<key>::dev:<device-id>` for direct local clients. Use the exact resolved Device ID of the approved
-[Developer Machine](https://docs.stepsecurity.io/developer-machines/devices), including any
-configured `STEPSEC_DEVICE_ID` override. Do not infer it from a hardware serial. The suffix
+[Developer Machine](https://docs.stepsecurity.io/developer-machines/devices), including the
+machine-wide `STEPSEC_DEVICE_ID` override. Do not infer it from a hardware serial. The suffix
 identifies a reported source; it does not enroll or authenticate the device, prove possession, or
 replace API-key authentication.
-
-| Client                                                                                                     | Local configuration                                                                                                 |
-| :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| [npm and Bun](./dev-machine-guard.md#configure-npm-and-bun), [pnpm](./dev-machine-guard.md#configure-pnpm) | Dev Machine Guard npm policy: `~/.npmrc` registry and scoped token.                                                 |
-| [uv and pip](./dev-machine-guard.md#configure-uv)                                                          | Dev Machine Guard PyPI policy: per-user index settings and `~/.netrc`; uv uses `authenticate = "always"`.           |
-| [Go](./dev-machine-guard.md#configure-go)                                                                  | Dev Machine Guard Go policy: `go/env` with `GOPROXY`, `GOAUTH=netrc` and `~/.netrc`. No direct fallback.            |
-| [Cargo](./dev-machine-guard.md#configure-cargo)                                                            | Source replacement in `~/.cargo/config.toml`, token in `~/.cargo/credentials.toml`.                                 |
-| [Terraform](./dev-machine-guard.md#configure-terraform) (Beta)                                             | User CLI services and `registry.terraform.io` credentials block.                                                    |
-| [Maven](./dev-machine-guard.md#configure-maven)                                                            | `~/.m2/settings.xml` mirror and matching server password.                                                           |
-| [Gradle](./dev-machine-guard.md#configure-gradle)                                                          | Per-user init configuration for routing and `gradle.properties` for credentials, or an artifact repository manager. |
-| [NuGet](./dev-machine-guard.md#configure-nuget)                                                            | User `NuGet.Config` source and matching `ClearTextPassword`.                                                        |
-| [Bundler](./dev-machine-guard.md#configure-bundler)                                                        | `~/.bundle/config` mirror and host credentials.                                                                     |
-| [Composer](./dev-machine-guard.md#configure-composer)                                                      | `$COMPOSER_HOME/config.json` routing and `auth.json` HTTP Basic credentials.                                        |
 
 ### Ecosystem-Specific Routing Requirements
 
@@ -396,18 +397,30 @@ recording credentials.
 
 1. For a local client, record the applicable fixed endpoint from
    [Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#secure-registry-endpoints),
-   then review the authenticated in-app Secure Registry Setup Guide and record the tenant username,
-   credential placement, and encoding requirements used. The public guide, agent instructions, and
-   standard client documentation do not by themselves verify local credential placement.
+   then review the authenticated in-app Secure Registry Setup Guide and record the required
+   `windlasstech` username, credential placement, and encoding requirements used. The public guide,
+   agent instructions, and standard client documentation do not by themselves verify local
+   credential placement.
 2. Test the native client with an invalid synthetic key and synthetic Device ID in an isolated test
    profile before live use. Check effective paths, ownership and `0600` permissions or user-only
-   ACLs. Only the designated per-user credential fields may persist synthetic or real literal
-   suffixed credentials. Check again after live use. Reject all other copies, including raw or
-   encoded values in repository files, lockfiles, URLs, scripts, shell profiles, history, logs,
-   backups, artifacts, and caches (including uv, Go and Gradle configuration caches). Never pass
-   credentials in arguments or print matches. CI must not retain retrieved credentials.
-3. For local clients, match the configured suffix to the approved machine's resolved `device_id`.
-   For trusted CI, check BWS retrieval and the expected `gha:` identifier instead.
+   ACLs without printing secrets.
+   - **Managed clients:** Confirm that only the designated Dev Machine Guard-approved per-user
+     credential fields persist synthetic or real literal device-suffixed credentials and that no
+     second credential source exists.
+   - **Manual clients:** Confirm that per-user native files retain only routing, the nonsecret
+     `windlasstech` username values and documented environment references. Verify native
+     interpolation where supported and for the remaining clients, verify that the committed project
+     `fnox.toml` derives the expected environment values. Run
+     `fnox --if-missing error exec --only CARGO_REGISTRIES_STEPSECURITY_TOKEN,TF_TOKEN_registry_terraform_io,BUNDLE_REGISTRY__STEPSECURITY__IO,COMPOSER_AUTH -- true`
+     to validate all derived values without printing them. No raw canonical or resolved composed
+     credential may persist in a native file.
+   - **Every local client:** Reject every other credential copy, including raw or encoded values in
+     repository files, lockfiles, URLs, scripts, shell profiles, history, logs, backups, artifacts
+     and caches. Repeat the applicable checks after live use. CI must not retain retrieved
+     credentials.
+3. For local clients, match the managed configured suffix, native interpolated suffix or
+   fnox-derived suffix to the approved machine's resolved `device_id`. For trusted CI, check BWS
+   retrieval and the expected `gha:` identifier instead.
 4. Resolve fresh metadata and download an uncached package through the live integration. Verify
    [direct Terraform archives](#terraform) separately.
 5. Open
@@ -439,7 +452,8 @@ requests for vulnerable or non-compliant dependencies before they enter the code
 diff-based analysis comparing dependencies in the PR head against the base, identifying changes that
 introduce known vulnerabilities or license violations.
 
-> [!NOTE]  
+> [!NOTE]
+>
 > Dependency Review is available for all public repositories. For private repositories, GitHub
 > Advanced Security is required.
 
