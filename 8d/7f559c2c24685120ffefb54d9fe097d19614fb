@@ -1,0 +1,39 @@
+docs/security/secrets-management.md
+  s_3567b708593b9e::t_a3b5d68e2cba12 140
+  s_3567b708593b9e::t_78547bd38777fb 117-118
+  s_3567b708593b9e::t_cbfcd549517048 116,122-125
+  s_3567b708593b9e::t_cd84195c228f14 180-182,192
+  s_3567b708593b9e::t_3eb938a546e801 184-186
+  s_3567b708593b9e::t_eb9e520275b74d 137
+  s_3567b708593b9e::t_ef527c5d618105 126-128
+  s_3567b708593b9e::t_f231f03b41e2ff 130-131
+  s_3567b708593b9e::t_c6109de5a2db27 119-121
+  s_0e91ff6670ad73::t_775047be821c90 129,183
+SECURITY.md
+  s_3567b708593b9e::t_812f621b349ad1 259,263
+  s_3567b708593b9e::t_78547bd38777fb 260-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8d7f559c2c24685120ffefb54d9fe097d19614fb",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
