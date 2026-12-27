@@ -16,8 +16,9 @@ Secure Registry and package-manager configuration:
   a user configuration path into a repository. Public contribution access grants no protected
   registry or organization access.
 - **Authorized Windlass members** with local-secret access use Dev Machine Guard on approved devices
-  for supported clients and native per-user settings for clients outside policy coverage. Membership
-  alone does not grant access.
+  for the managed npm, Bun, pnpm, pip, uv and Go clients. The manual Cargo, Terraform, Maven,
+  Gradle, NuGet, Bundler and Composer clients use native per-user configuration with BWS and fnox
+  shell integration for runtime credentials. Membership alone does not grant access.
 - **Repository maintainers** review package-manager clients, repository routing, manifests and
   lockfiles, and verify Secure Registry Policy Evaluations. These responsibilities do not transfer
   central policy or key ownership.
@@ -51,13 +52,26 @@ registry. Verify actual resolution and download requests in
 
 > [!IMPORTANT]
 >
-> Dev Machine Guard Package Config Policies do **not** cover Cargo or Terraform. Use the native
-> per-user configuration for [Cargo](#configure-cargo) and [Terraform](#configure-terraform).
+> Dev Machine Guard Package Config Policies do **not** cover the manual clients:
+> [Cargo](#configure-cargo), [Terraform](#configure-terraform), [Maven](#configure-maven),
+> [Gradle](#configure-gradle), [NuGet](#configure-nuget), [Bundler](#configure-bundler) or
+> [Composer](#configure-composer). For these clients,
+> [activate the Low-risk Secure Registry key](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+> and use the native configuration plus one of the runtime credential paths below. Do not store raw
+> or resolved keys in their native files.
 
 ## Device Identity
 
-The local credential has the form `<key>::dev:<device-id>`. The Device ID is nonsecret,
-client-supplied attribution. It neither authenticates the device nor binds the key to it.
+The local credential has the form `<key>::dev:<device-id>`. Set `STEPSEC_DEVICE_ID` once as a
+machine-wide environment variable during approved device setup. The
+[official installation script documentation](https://docs.stepsecurity.io/developer-machines/installation/script.md?displayAgentInstructions=false&markdownSource=page-action)
+states that this variable overrides `device_id` in `config.json` on every Dev Machine Guard run.
+With neither set, the hardware serial is used. No separate `fnox.local.toml` or `config.json` edit
+is needed when the machine-wide variable is already correct.
+
+Native client configuration and fnox-derived credentials read the same `STEPSEC_DEVICE_ID` value.
+The Device ID is nonsecret, client-supplied attribution. It neither authenticates the device nor
+binds the key to it.
 
 Compare the suffix with the exact Device ID recorded for the approved device in Dev Machine Guard.
 Confirm that Policy Evaluations attributes the requests to that developer machine. Check during
@@ -67,49 +81,50 @@ credentialed use until any missing or mismatched ID or attribution is resolved.
 
 ## Credential File Lifecycle
 
-Windlass accepts **literal, device-suffixed credentials** in the managed and native per-user files
-above only for the Secure Registry key. See the
+Windlass accepts **literal, device-suffixed credentials** only in Dev Machine Guard-managed
+`~/.npmrc` and `~/.netrc` (`_netrc` on Windows), and only for the Secure Registry key. See the
 [Secure Registry key risk assessment](./secrets-management.md#secure-registry-assessment) for its
-public-package read-only scope, Low classification and accepted residual exposure. Local clients
-need neither BWS nor fnox. For native unmanaged files, require `0600` or an equivalent user-only
-ACL. For Dev Machine Guard-managed files, inspect permissions after provisioning and every
-replacement: the agent must preserve user-only access without requiring manual edits. Do not chmod a
-managed file if the agent will rewrite it; report the policy or platform failure and stop
-credentialed use if user-only access cannot be maintained. Keep credentials out of repositories,
-synced dotfiles, shell history, logs and diagnostic output.
+public-package read-only scope, Low classification and accepted residual exposure. Manual clients
+must
+[activate the Low-risk Secure Registry key](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+instead of storing it. Their per-user native files may contain routing, environment-variable
+references and the nonsecret `windlasstech` username, but never raw or resolved Secure Registry
+keys.
 
-Treat these files as plaintext. Any process running as the user can read them, even in a fresh
-shell. Skip lifecycle scripts where supported. Run necessary reviewed scripts separately in an
-environment without access to the credentials or the files that contain them.
+For Dev Machine Guard-managed files, inspect permissions after provisioning and every replacement:
+the agent must preserve `0600`, an equivalent user-only ACL or stronger access without requiring
+manual edits. Do not chmod a managed file if the agent will rewrite it; report the policy or
+platform failure and stop credentialed use if user-only access cannot be maintained. Keep
+credentials out of repositories, synced dotfiles, shell history, logs and diagnostic output.
+
+Treat managed credential files as plaintext. Any process running as the user can read them, even in
+a fresh shell. Activated shells and their children can also read injected registry values. Skip
+lifecycle scripts where supported. Run necessary reviewed scripts separately in an environment
+without access to the credentials or the files that contain them.
 
 ### Approved credential files
 
-Only these native per-user locations may hold the Secure Registry credential. Routing-only files
-must not contain it.
+Only these Dev Machine Guard-managed native per-user locations may hold a resolved Secure Registry
+credential. Routing-only and manual-client files must not contain one.
 
-| Client         | Approved credential location                                                                 |
-| :------------- | :------------------------------------------------------------------------------------------- |
-| npm, Bun, pnpm | `~/.npmrc`: registry-scoped `_authToken`                                                     |
-| pip, uv, Go    | `~/.netrc` or Windows `_netrc`: `machine registry.stepsecurity.io` password                  |
-| Cargo          | `$CARGO_HOME/credentials.toml` (default `~/.cargo/credentials.toml`): registry token         |
-| Terraform      | `~/.terraformrc` or `%APPDATA%\terraform.rc`: `credentials "registry.terraform.io" token`    |
-| Maven          | `~/.m2/settings.xml`: the matching server entry's `<password>`                               |
-| Gradle         | `$GRADLE_USER_HOME/gradle.properties`: `secureRegistryUsername` and `secureRegistryPassword` |
-| NuGet          | User `NuGet.Config`: matching source's `ClearTextPassword`                                   |
-| Bundler        | `~/.bundle/config`: `BUNDLE_REGISTRY__STEPSECURITY__IO`                                      |
-| Composer       | `$COMPOSER_HOME/auth.json`: `http-basic` entry for `registry.stepsecurity.io`                |
+| Client         | Approved credential location                                                |
+| :------------- | :-------------------------------------------------------------------------- |
+| npm, Bun, pnpm | `~/.npmrc`: registry-scoped `_authToken`                                    |
+| pip, uv, Go    | `~/.netrc` or Windows `_netrc`: `machine registry.stepsecurity.io` password |
 
-`uv.toml`, `pip.conf`, `go/env`, `$CARGO_HOME/config.toml`, `$COMPOSER_HOME/config.json`, and
-scripts under `$GRADLE_USER_HOME/init.d/` are routing-only and must not contain the credential. The
-Gradle properties fields in the table remain the only approved Gradle credential store. All other
-credential files, aliases, and stores are unapproved unless separately classified and approved under
-the risk model.
+`uv.toml`, `pip.conf` and `go/env` remain routing-only and must not contain the credential.
+Manual-client files may contain routing, environment-variable references and nonsecret attribution,
+but never a raw or resolved key. All other credential files, aliases and stores are unapproved
+unless separately classified and approved under the risk model.
 
 When detaching a policy or offboarding a device, stop use, remove the assignment and verify that
 managed routing and credentials are gone. Remove residual entries manually, preserving unrelated
-settings in shared files such as `~/.netrc`. Always clean up Cargo and Terraform entries manually.
-Detaching cannot erase copied values or revoke the shared key. If the device is unavailable or
-access must end for a former holder, [revoke and replace the key](#rotation-and-revocation).
+settings in shared files such as `~/.netrc`. During migration and offboarding, remove legacy literal
+Secure Registry values from manual-client files. For manual BWS delivery, also revoke obsolete
+bootstrap access, project grants and local keychain entries under
+[Token Lifecycle and CLI State](./secrets-management.md#token-lifecycle-and-cli-state). Detaching
+cannot erase copied values or revoke the shared key. If the device is unavailable or access must end
+for a former holder, [revoke and replace the key](#rotation-and-revocation).
 
 ## Secure Registry Endpoints
 
@@ -132,16 +147,31 @@ without substituting a tenant- or device-specific hostname:
 
 ## Client Configuration
 
-Only the Low Secure Registry key may persist in the
-[approved credential files](#approved-credential-files). Do not add another credential source.
-Examples show placeholders, not credentials. `<key>::dev:<device-id>` represents the literal key,
-`::dev:`, and the approved Device ID. Use the tenant username from the authenticated
-[Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
-where required. Do not add a scheme prefix or URL-encode the token.
+Only the Low Secure Registry key may persist as a literal, and only in the managed
+[approved credential files](#approved-credential-files). Managed clients must not add a second
+credential source. Manual clients use BWS and fnox through one of two paths:
+
+- **Native interpolation:** Maven, Gradle and NuGet read `STEPSECURITY_REGISTRY_KEY` and
+  `STEPSEC_DEVICE_ID` directly and compose `<key>::dev:<device-id>` in their per-user native
+  configuration. This is the preferred path where supported.
+- **fnox-derived credentials:** Cargo, Terraform, Bundler and Composer use `default` references in
+  the reviewed, committed project `fnox.toml`. fnox automatically composes the native environment
+  values from the canonical BWS key and the same machine-wide `STEPSEC_DEVICE_ID`.
+
+All package-manager configuration files below are **per-user device-global files**, never project
+configuration. This preserves public registry defaults for external contributors. Conversely, the
+project `fnox.toml` is committed and versioned by default so directory entry can activate shell
+integration. It contains secret references and nonsecret templates only, not literal credentials.
+
+Examples show placeholders, not credentials. The nonsecret username is `windlasstech`. Do not add a
+scheme prefix or URL-encode the token.
 
 **For managed clients, the examples are verification targets, not instructions to maintain a second
 configuration.** Change the assigned policy rather than copying examples into managed files. For
-unmanaged clients, edit only the approved native files. Follow
+manual clients,
+[activate the Low-risk Secure Registry key](./secrets-management.md#activate-the-low-risk-secure-registry-key),
+then use the documented native files and fnox-derived environment values without inline assignments
+or credential-generation wrappers. Follow
 [Dependency Security: Verification and Audit](./dependency-security.md#verification-and-audit) for
 lockfile, script, metadata and download checks.
 
@@ -274,28 +304,20 @@ credential-provider = "cargo:token"
 
 [source.crates-io]
 replace-with = "stepsecurity"
-
-[source.stepsecurity]
-registry = "sparse+https://registry.stepsecurity.io/rust/"
 ```
 
-Store the literal token only in `$CARGO_HOME/credentials.toml`, which defaults to
-`~/.cargo/credentials.toml` and must use the same effective Cargo home as `config.toml` (`0600` or a
-user-only ACL):
-
-```toml
-[registries.stepsecurity]
-token = "<key>::dev:<device-id>"
-```
-
-Run `cargo fetch --locked` with `Cargo.lock`. Review Git dependencies separately; crates.io source
+Do not run `cargo login` or store a static token in `$CARGO_HOME/credentials.toml`. The committed
+project `fnox.toml` derives `CARGO_REGISTRIES_STEPSECURITY_TOKEN` from the canonical BWS key and
+`STEPSEC_DEVICE_ID`; the native `cargo:token` provider reads that environment value. Run
+`cargo fetch --locked` with `Cargo.lock`. Review Git dependencies separately; crates.io source
 replacement does not cover them.
 
 ### Configure Terraform
 
 Dev Machine Guard does **not** manage Terraform. Secure Registry support is **Beta** for Terraform
-CLI with `registry.terraform.io`. Keep normal project source addresses. Put both service routes and
-the literal token in `~/.terraformrc` or `%APPDATA%\terraform.rc` on Windows:
+CLI with `registry.terraform.io`. Require Terraform `1.2` or later for `TF_TOKEN_*` environment
+variables. Keep normal project source addresses. Put only the service routes in `~/.terraformrc` or
+`%APPDATA%\terraform.rc` on Windows:
 
 ```hcl
 host "registry.terraform.io" {
@@ -304,16 +326,13 @@ host "registry.terraform.io" {
     "modules.v1"   = "https://registry.stepsecurity.io/terraform/v1/modules/"
   }
 }
-
-credentials "registry.terraform.io" {
-  token = "<key>::dev:<device-id>"
-}
 ```
 
-Terraform selects credentials by the original source hostname before applying the services redirect.
-The credential key intentionally remains `registry.terraform.io`; do not add a credentials block for
-`registry.stepsecurity.io`, because that value would not authenticate these provider and module
-source requests.
+Do not add a `credentials` block. Terraform selects credentials by the original source hostname
+before applying the services redirect. The committed project `fnox.toml` derives
+`TF_TOKEN_registry_terraform_io` from the canonical BWS key and `STEPSEC_DEVICE_ID`; do not use a
+`registry.stepsecurity.io` credential instead, because that would not authenticate these provider
+and module source requests.
 
 Run `terraform init -lockfile=readonly` for routine initialization so it fails rather than changing
 `.terraform.lock.hcl`. For intentional provider changes, use a separately reviewed command and
@@ -324,9 +343,9 @@ direct downloads independently of [registry requests](./dependency-security.md#t
 ### Configure Maven
 
 In `~/.m2/settings.xml`, mirror Maven Central to the Java endpoint. The `<server>` ID must match the
-mirror ID (or repository ID for a direct repository). Store the literal password in that server
-entry. Replace the example text `TENANT`, `KEY`, and `DEVICE_ID` with the approved values, escaping
-XML as needed.
+mirror ID (or repository ID for a direct repository), and the official Secure Registry username is
+`windlasstech`. Maven resolves both environment references from the activated shell, so the file
+contains no raw or resolved key.
 
 ```xml
 <settings>
@@ -340,8 +359,8 @@ XML as needed.
   <servers>
     <server>
       <id>stepsecurity</id>
-      <username>TENANT</username>
-      <password>KEY::dev:DEVICE_ID</password>
+      <username>windlasstech</username>
+      <password>${env.STEPSECURITY_REGISTRY_KEY}::dev:${env.STEPSEC_DEVICE_ID}</password>
     </server>
   </servers>
 </settings>
@@ -349,32 +368,61 @@ XML as needed.
 
 ### Configure Gradle
 
-`$GRADLE_USER_HOME/gradle.properties` may hold only `secureRegistryUsername` for the tenant and
-`secureRegistryPassword` for the literal `<key>::dev:<device-id>`. Restrict it to the owning user
-with mode `0600` or an equivalent ACL. Properties alone cannot declare repository routing. Use
-reviewed per-user init scripts under `$GRADLE_USER_HOME/init.d/` to route Maven Central dependencies
-to the Java endpoint. Those scripts read the two approved properties by name and must not embed or
-copy their values. Gradle can expose user properties to build logic, so this native store does not
-isolate the key from the build; run only trusted builds under the accepted Low-risk plaintext
-boundary. Alternatively, use an approved artifact repository manager with Secure Registry upstream.
-Do not put the protected registry or credentials in project build or settings files. Check the
-configuration cache for credential copies.
+Do not store `secureRegistryPassword`, the raw canonical key or a resolved composed credential in
+`$GRADLE_USER_HOME/gradle.properties`. Use the reviewed per-user `$GRADLE_USER_HOME/init.gradle`
+(default `~/.gradle/init.gradle`), not project `app/build.gradle`, so external contributors retain
+their public repositories. The official username is `windlasstech`. `Provider.zip` composes the
+credential from the canonical BWS key and machine-wide Device ID without storing either value in the
+script:
+
+```groovy
+allprojects {
+    def secureRegistryPassword = providers.environmentVariable("STEPSECURITY_REGISTRY_KEY")
+        .zip(providers.environmentVariable("STEPSEC_DEVICE_ID")) { key, deviceId ->
+            "${key}::dev:${deviceId}"
+        }
+
+    repositories {
+        maven {
+            url = uri("https://registry.stepsecurity.io/java")
+            credentials {
+                username = "windlasstech"
+                password = secureRegistryPassword.orNull
+            }
+        }
+        mavenCentral()
+    }
+}
+```
+
+Keep Secure Registry above `mavenCentral()` as shown. Provider API avoids eager `System.getenv`
+capture, but does not guarantee that resolved repository credentials stay out of the configuration
+cache. Use a reviewed cache-safe configuration and disable the cache if resolved values would be
+captured. Gradle can expose environment and authentication values to build logic, so run only
+trusted builds under the accepted Low-risk plaintext boundary. Alternatively, use an approved
+artifact repository manager with Secure Registry upstream. Do not put the protected registry or
+credentials in project build or settings files.
 
 ### Configure NuGet
 
 In the user-level `NuGet.Config`, add the .NET endpoint under `packageSources` with the name
 `stepsecurity`. Disable competing public routes for covered packages. Under
-`packageSourceCredentials`, use a matching `stepsecurity` element with `Username` set to the tenant
-and `ClearTextPassword` set to the literal `<key>::dev:<device-id>`. Windlass accepts this native
-cleartext field only for this Low-risk key.
+`packageSourceCredentials`, use a matching `stepsecurity` element with `Username` set to
+`stepsecurity` and `ClearTextPassword` set to
+`%STEPSECURITY_REGISTRY_KEY%::dev:%STEPSEC_DEVICE_ID%`. NuGet supports `%NAME%` environment
+references cross-platform, so the file retains references rather than a raw or resolved secret. Run
+NuGet from an activated shell and never save the expanded value.
 
 ### Configure Bundler
 
-In `~/.bundle/config`, set the mirror for `https://rubygems.org` to
-`https://registry.stepsecurity.io/ruby`. Set the native host credential
-`BUNDLE_REGISTRY__STEPSECURITY__IO` to the literal `<tenant>:<key>::dev:<device-id>` in that same
-file. Keep the public source in `Gemfile`. Do not use project `.bundle/config` or `GEM_HOST_API_KEY`
-for dependency reads.
+In `~/.bundle/config`, set only the mirror for `https://rubygems.org` to
+`https://registry.stepsecurity.io/ruby`. The committed project `fnox.toml` derives
+`BUNDLE_REGISTRY__STEPSECURITY__IO` as `<tenant>:<key>::dev:<device-id>` from the canonical BWS key,
+the nonsecret `windlasstech` username and `STEPSEC_DEVICE_ID`. Keep the public source in `Gemfile`
+and run `bundle install` without an inline assignment. Do not store credentials in project
+`.bundle/config` or use `GEM_HOST_API_KEY` for dependency reads. Project-local configuration takes
+precedence over the environment and global configuration, so reject conflicting project-local
+settings before use.
 
 ### Configure Composer
 
@@ -395,19 +443,11 @@ Packagist route:
 }
 ```
 
-Store credentials only in `$COMPOSER_HOME/auth.json`, which is an approved native credential file.
-The prohibition applies to project `composer.json`, project `auth.json`, and every unapproved store:
-
-```json
-{
-  "http-basic": {
-    "registry.stepsecurity.io": {
-      "username": "<tenant>",
-      "password": "<key>::dev:<device-id>"
-    }
-  }
-}
-```
+Do not store a raw or resolved key in `$COMPOSER_HOME/auth.json`, project `composer.json`, project
+`auth.json` or any other file. The committed project `fnox.toml` derives the complete
+`COMPOSER_AUTH` JSON from the canonical BWS key, the nonsecret `windlasstech` username and
+`STEPSEC_DEVICE_ID`. Composer reads that environment value directly, so run `composer install`
+without a credential-generation wrapper or inline assignment.
 
 Keep **Dist URL Rewriting** enabled. Follow the
 [Packagist lockfile migration](./dependency-security.md#packagist-php) for existing download URLs.
@@ -424,11 +464,15 @@ Windlass security owners coordinate planned rotation across local devices and tr
    save it and apply the updated policy to the original device set. Let the agent distribute that
    policy, then verify the effective `~/.npmrc` and `~/.netrc` values and device attribution on
    every online device. If a device does not receive the replacement, stop its credentialed use and
-   correct the policy rather than creating a second credential store. Manually replace every Cargo
-   and Terraform credential. Issuing a new key does not itself update any policy or native file.
-3. Update the **unsuffixed** `STEPSECURITY_REGISTRY_KEY` in Bitwarden Secrets Manager (BWS) for
-   [trusted CI](./secrets-management.md#ci-and-service-boundaries). Restart jobs holding the old
-   key.
+   correct the policy rather than creating a second credential store. Issuing a new key does not
+   itself update any policy or managed file.
+3. Update the canonical **unsuffixed** `STEPSECURITY_REGISTRY_KEY` once in Bitwarden Secrets Manager
+   (BWS) for both manual clients and
+   [trusted CI](./secrets-management.md#ci-and-service-boundaries). Refresh manual-client
+   environments with the documented
+   [activation and rotation procedure](./secrets-management.md#activate-the-low-risk-secure-registry-key),
+   including `fnox daemon clear` when the daemon is enabled and refresh of any sync cache. Restart
+   clients holding the old value and CI jobs holding the old key.
 4. Verify local and CI requests in
    [Policy Evaluations](./dependency-security.md#verification-and-audit). Revoke the old key in
    Secure Registry and confirm it no longer works. Keep offline devices out of service until their
@@ -436,4 +480,5 @@ Windlass security owners coordinate planned rotation across local devices and tr
 
 For suspected exposure, stop affected use and notify security owners immediately. Revoke the exposed
 key at the issuer without waiting for rollout, replace it for remaining authorized consumers and
-review Policy Evaluations for misuse. Changing BWS alone does not invalidate local copies.
+review Policy Evaluations for misuse. Changing BWS alone invalidates neither managed file copies nor
+values already delivered to activated processes.
