@@ -202,9 +202,12 @@ pattern rather than an npm-only limitation. Package-manager registry configurati
 ecosystem-specific.
 
 Store the shared Secure Registry API key in Bitwarden Secrets Manager (BWS) as
-`STEPSECURITY_REGISTRY_KEY`. Trusted GitHub Actions jobs retrieve it using the dedicated CI machine
-account's `BWS_ACCESS_TOKEN`. Never commit the raw key to workflow YAML, package-manager
-configuration, or lockfiles. Do not duplicate it in GitHub secrets or variables.
+`STEPSECURITY_REGISTRY_KEY`. Trusted GitHub Actions jobs retrieve it using the designated machine
+account with read-only access only to project `20977823-c2c1-4665-91c2-b52a011ab6be`. Supply that
+account's bootstrap token through the shared GitHub Organization secret
+`BWS_SECURE_REGISTRY_ACCESS_TOKEN`, available only to selected repositories and trusted workflows.
+Never commit the raw key to workflow YAML, package-manager configuration, or lockfiles. Do not
+duplicate it in GitHub secrets or variables.
 
 Apply the CI machine-account, bootstrap-token scope, EU cloud, trusted-job, masking, and
 secret-lifetime requirements in
@@ -227,19 +230,19 @@ Artifact repository managers and non-GitHub service clients must use the protect
 facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions
 source attribution.
 
-Include this step before each consuming example in the **same job**. Replace only
-`<BWS_SECRET_UUID>` with the registry key's BWS secret UUID. Retrieve the key only in trusted jobs;
-never expose it to untrusted pull-request code.
+Include this step before each consuming example in the **same job**. The registry key's BWS secret
+UUID is `28981c45-874a-4b35-8e59-b525013ace66`. Retrieve the key only in trusted jobs; never expose
+it to untrusted pull-request code.
 
 ```yaml
 - name: Retrieve the Secure Registry API key from BWS
   id: retrieve-registry-key
   uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
   with:
-    access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+    access_token: ${{ secrets.BWS_SECURE_REGISTRY_ACCESS_TOKEN }}
     cloud_region: eu
     secrets: |
-      <BWS_SECRET_UUID> > STEPSECURITY_REGISTRY_KEY
+      28981c45-874a-4b35-8e59-b525013ace66 > STEPSECURITY_REGISTRY_KEY
     set_env: false
 ```
 

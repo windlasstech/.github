@@ -295,17 +295,18 @@ Secure Registry as its upstream and use its protected credential facility. Allow
 separately. Escalate provisioning or retrieval failures to security owners rather than creating
 replacement credentials.
 
-Trusted Windlass-managed CI jobs must use a dedicated machine account with read-only access only to
-the dedicated Windlass registry project `20977823-c2c1-4665-91c2-b52a011ab6be`, which contains
-`STEPSECURITY_REGISTRY_KEY`. The native GitHub secret `BWS_ACCESS_TOKEN` must store only that
-machine account's CI bootstrap token at the appropriate organization, repository, or environment
-scope. It must not contain a copy of the registry API key and must never be a local
+Trusted Windlass-managed CI jobs must use the designated machine account with read-only access only
+to the dedicated Windlass registry project `20977823-c2c1-4665-91c2-b52a011ab6be`, which contains
+`STEPSECURITY_REGISTRY_KEY`. Supply that account's bootstrap token through the shared GitHub
+Organization secret `BWS_SECURE_REGISTRY_ACCESS_TOKEN`, available only to selected repositories and
+trusted workflows. It must not contain a copy of the registry API key and must never be a local
 authorized-member token.
 
-Trusted CI retrieves the key from BWS by secret UUID at runtime and uses the `gha:` run identifier
-in [Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), never a
-developer's configuration or Device ID. Do not duplicate the registry key in GitHub secrets or
-variables. Untrusted jobs receive neither credential.
+Trusted CI retrieves `STEPSECURITY_REGISTRY_KEY` from BWS by secret UUID
+`28981c45-874a-4b35-8e59-b525013ace66` at runtime and uses the `gha:` run identifier in
+[Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), never a developer's
+configuration or Device ID. Do not duplicate the registry key in GitHub secrets or variables.
+Untrusted jobs receive neither credential.
 
 ### Local Client Integration
 
