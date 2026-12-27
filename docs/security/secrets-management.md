@@ -113,20 +113,31 @@ only to jobs that need it. Other CI systems and service clients must use their a
 secret facilities.
 
 For secrets shared between local devices and trusted CI, use a dedicated CI machine account with
-read-only access only to the required BWS projects. Store its bootstrap token as a native GitHub
-encrypted secret named `BWS_ACCESS_TOKEN` at the narrowest appropriate scope. Never copy a member's
-local token into CI or use a downstream credential as the bootstrap token.
+read-only access only to the required BWS projects. Store each bootstrap token as a native GitHub
+encrypted secret whose name identifies its BWS project or approved use. An approved-use name need
+not repeat the BWS project name or UUID. Use the narrowest appropriate Organization, repository, or
+environment scope. Do not reuse the generic `BWS_ACCESS_TOKEN` name across different projects or
+machine accounts. Never copy a member's local token into CI or use a downstream credential as the
+bootstrap token.
 
-Retrieve shared values with the pinned official action in a trusted job:
+For Secure Registry, use the designated machine account with read-only access only to project
+`20977823-c2c1-4665-91c2-b52a011ab6be`. Store its bootstrap token in the shared GitHub Organization
+secret `BWS_SECURE_REGISTRY_ACCESS_TOKEN`, available only to selected repositories and trusted
+workflows that require it. This is the canonical GitHub secret name for that machine account; do not
+create aliases or differently named copies for the same token. This GitHub naming rule does not
+rename the local fnox provider's `BWS_ACCESS_TOKEN` entry.
+
+For example, retrieve Secure Registry values with the pinned official action in a trusted job. Use
+`28981c45-874a-4b35-8e59-b525013ace66` as the registry key's BWS secret UUID:
 
 ```yaml
 - name: Retrieve shared secrets from BWS
   uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
   with:
-    access_token: ${{ secrets.BWS_ACCESS_TOKEN }}
+    access_token: ${{ secrets.BWS_SECURE_REGISTRY_ACCESS_TOKEN }}
     cloud_region: eu
     secrets: |
-      <BWS_SECRET_UUID> > ENV_NAME
+      28981c45-874a-4b35-8e59-b525013ace66 > STEPSECURITY_REGISTRY_KEY
     set_env: true
 ```
 
@@ -166,16 +177,19 @@ both Dev Machine Guard and the manual Secure Registry integrations.
 ### Machine Accounts and Project Access
 
 Provision a separate least-privilege machine account and token for each authorized user's approved
-device and each workload. Never share accounts across users, devices, or CI. Shared accounts prevent
-individual attribution. Grant read-only access only to required projects. Reserve writes for
-approved administration.
+device and each BWS project or approved CI use. Do not share accounts between users or devices, and
+never use a local-device account in CI. Shared local-device accounts prevent individual attribution.
+Grant read-only access only to required projects and reserve writes for approved administration.
+
+A designated CI account may serve multiple trusted jobs within the same project or approved use; the
+`gha:` run identifier supplies CI attribution rather than account identity. It remains separate from
+every local-device account and from accounts for other BWS projects.
 
 Separate projects by access needs. The provider runs `bws secret list <project_id>` and matches key
 names locally, not by secret UUID. Treat the entire response as sensitive. Keep unrelated secrets
 out of each project and use unique key names because the first match wins. Device and CI accounts
 may read the same Secure Registry project because both need the same downstream key. Sharing that
-project does not permit sharing the machine account or bootstrap token: each device and workload
-must retain its own account and token.
+project does not permit sharing the machine account or bootstrap token between devices and CI.
 
 ## Local Secret Operations
 

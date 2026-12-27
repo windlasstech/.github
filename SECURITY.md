@@ -256,7 +256,11 @@ appropriate Organization, repository, or environment scope by default. Secrets n
 authorized members' approved local machines and CI may be managed and retrieved through BWS. Other
 CI systems and service clients must use their approved protected secret facilities.
 
-Use a dedicated CI machine account for BWS, never a member's local bootstrap token. See
+Use a dedicated CI machine account for each BWS project or approved use, with its bootstrap token in
+a project- or use-specific GitHub encrypted secret, never a member's local bootstrap token. For
+Secure Registry, the shared GitHub Organization secret is `BWS_SECURE_REGISTRY_ACCESS_TOKEN`,
+limited to the designated machine account with read-only access only to project
+`20977823-c2c1-4665-91c2-b52a011ab6be`. See
 [Secrets Management: CI and Service Boundaries](./docs/security/secrets-management.md#ci-and-service-boundaries).
 
 ### Release Integrity
