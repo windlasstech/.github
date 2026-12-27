@@ -1,0 +1,32 @@
+docs/security/dev-machine-guard.md
+  s_3567b708593b9e::t_239b726be6c713 75,268,297
+  s_3567b708593b9e::t_b5d0d00f1c2e3d 71-73
+  s_3567b708593b9e::t_aa54bbed4970be 74
+  s_0e91ff6670ad73::t_21e15414ac2fe6 3-4,52-55,142-143,150-155,198-210,214-220,237-238,242-255,267,296,298
+SECURITY.md
+  s_3567b708593b9e::t_b0360af1328303 203-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d541ac475712ab1bae69cf97f9e93600dd0c64cc",
+  "prompts": {},
+  "sessions": {
+    "s_0e91ff6670ad73": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_3567b708593b9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d7644e6ceffewi2XQLkZNVIkj7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
