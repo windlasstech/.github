@@ -4,6 +4,31 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+This page applies the
+[organization-wide audience and access model](../../SECURITY.md#audience-and-access-model) to
+workflow hardening:
+
+- **External contributors** may propose workflow changes through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They receive no
+  Windlass protected secrets or Windlass repository or organization administrative access. Their
+  pull-request code remains subject to the untrusted-PR restrictions in this policy.
+- **Authorized Windlass members** may author and test workflows within explicitly granted repository
+  access. Organization membership alone grants no protected secrets, administrative access, or
+  central policy ownership.
+- **Repository maintainers** review workflow pull requests, implement the required controls, and
+  administer repository protected settings within their delegated permissions.
+- **Windlass security owners** govern organization-wide runner policy, Secure Registry policy,
+  permission standards, and security exceptions.
+- **Trusted Windlass-managed CI jobs** receive only the job-scoped permissions and credentials
+  required for their approved tasks. Untrusted pull-request jobs receive no protected registry,
+  bootstrap, or deployment credentials.
+- **External reusable-workflow callers** are distinct from external contributors to Windlass. Called
+  workflows execute on the caller's runners in the caller's own context, with the caller's
+  permissions and secrets. Calling a public Windlass workflow grants no Windlass protected access,
+  and the [external-caller SHA-pinning rule](#internal-reusable-workflows) continues to apply.
+
 All GitHub Actions workflows enforce supply-chain protections:
 
 ## Action References
@@ -57,7 +82,7 @@ extend to any third-party action or workflow.
   [StepSecurity Action Advisor](https://app.stepsecurity.io/action-advisor?tab=maintained)
   identifies which actions in a workflow have maintained replacements, and StepSecurity can open
   [automated pull requests that swap third-party actions for their maintained equivalents](https://www.stepsecurity.io/blog/replace-third-party-actions-with-stepsecurity-maintained-actions-via-automated-pull-requests).
-- SHA-pinning remains mandatory for all actions, including StepSecurity Maintained Actions.
+- SHA-pinning is mandatory for all actions, including StepSecurity Maintained Actions.
 
 ## Workflow Linting
 
@@ -142,9 +167,191 @@ ship Harden Runner built in, with `egress-policy: audit` as the non-removable fl
 - **Ephemeral environments**: All builds use fresh, isolated runners with no persistence between
   builds
 
+## Secure Registry in GitHub Actions
+
+Jobs that resolve dependencies from supported ecosystems must use the StepSecurity Secure Registry
+integration described in
+[Dependency Security: Secure Registry](./dependency-security.md#secure-registry). Windlass security
+owners own dashboard policy configuration, while repository maintainers configure CI package-manager
+routing.
+
+### Optional tokenless integration for npm-registry downloads
+
+For package installations from the npm registry on GitHub-hosted runners, Harden Runner v2.24.0 or
+later can route requests through Secure Registry through its `secure-registry` input or Harden
+Runner policy. This integration depends on the registry ecosystem and whether the client reads the
+npm configuration written by Harden Runner, not on whether the invoked command is `npm`. npm, pnpm,
+and supported Bun versions can therefore use this mechanism when their client, version, lockfile,
+and registry configuration are covered. It does not imply full download routing for every
+npm-compatible client or setup. Consult the
+[Community Tier Package manager coverage](https://docs.stepsecurity.io/packages/secure-registry/community-tier/coverage-and-limitations#package-manager-coverage)
+table for client-specific behavior and limitations. That table documents Community Tier behavior;
+verify Enterprise coverage for the intended client and lockfile before relying on it.
+
+This path does not require separate manual npm registry configuration or an npm registry token
+secret. Pin a reviewed full-length commit SHA for a compatible Harden Runner version; do not reuse
+an older example pin that predates v2.24.0. SHA-pinning is mandatory.
+
+### Manual integrations with the shared BWS secret
+
+Use the ecosystem-specific manual integration for package managers and environments where the
+optional Harden Runner integration for npm-registry downloads is not applicable. Use one common API
+key for every Secure Registry-supported ecosystem. Use the same CI/CD authentication and
+source-attribution pattern for all supported ecosystems; official npm CI examples illustrate the
+pattern rather than an npm-only limitation. Package-manager registry configuration is
+ecosystem-specific.
+
+Store the shared Secure Registry API key in Bitwarden Secrets Manager (BWS) as
+`STEPSECURITY_REGISTRY_KEY`. Trusted GitHub Actions jobs retrieve it using the designated machine
+account with read-only access only to project `20977823-c2c1-4665-91c2-b52a011ab6be`. Supply that
+account's bootstrap token through the shared GitHub Organization secret
+`BWS_SECURE_REGISTRY_ACCESS_TOKEN`, available only to selected repositories and trusted workflows.
+Never commit the raw key to workflow YAML, package-manager configuration, or lockfiles. Do not
+duplicate it in GitHub secrets or variables.
+
+Apply the CI machine-account, bootstrap-token scope, EU cloud, trusted-job, masking, and
+secret-lifetime requirements in
+[Secrets Management: CI and Service Boundaries](./secrets-management.md#ci-and-service-boundaries),
+and the key access and primary/secondary rotation requirements in
+[Dependency Security: Repository Integration Responsibilities](./dependency-security.md#repository-integration-responsibilities).
+
+On authorized developer devices, use
+[Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#package-config-policies)
+for managed npm/Bun/pnpm, pip/uv and Go. Their literal device-suffixed Secure Registry credentials
+may persist only in the native per-user files approved in
+[Credential File Lifecycle](./dev-machine-guard.md#credential-file-lifecycle). Manual clients use
+[BWS and fnox shell integration](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+with native interpolation or committed project `fnox.toml` derivations from the canonical unsuffixed
+key and machine-wide `STEPSEC_DEVICE_ID`; never persist raw or resolved keys in manual native files.
+This local split does not change CI secret boundaries. Never copy managed credential files to
+runners.
+
+Artifact repository managers and non-GitHub service clients must use the protected credential
+facility described in the Setup Guide. Follow the official Setup Guide when adding GitHub Actions
+source attribution.
+
+Include this step before each consuming example in the **same job**. The registry key's BWS secret
+UUID is `28981c45-874a-4b35-8e59-b525013ace66`. Retrieve the key only in trusted jobs; never expose
+it to untrusted pull-request code.
+
+```yaml
+- name: Retrieve the Secure Registry API key from BWS
+  id: retrieve-registry-key
+  uses: bitwarden/sm-action@1238aae8fc64b212641190a9227c8a734ab1a793 # v3.0.1
+  with:
+    access_token: ${{ secrets.BWS_SECURE_REGISTRY_ACCESS_TOKEN }}
+    cloud_region: eu
+    secrets: |
+      28981c45-874a-4b35-8e59-b525013ace66 > STEPSECURITY_REGISTRY_KEY
+    set_env: false
+```
+
+The `cloud_region: eu` setting follows the canonical BWS policy linked above.
+
+`set_env` defaults to `true`. This example sets it to `false` so later steps do not automatically
+inherit the key in their environment. The action masks the key and exposes it as the
+`STEPSECURITY_REGISTRY_KEY` output of `retrieve-registry-key`. Map that output to `SS_REGISTRY_KEY`
+only in trusted steps that need it in the same job. Never print the key.
+
+The following PyPI/uv, Go, and Cargo snippets illustrate the shared pattern. They are examples, not
+an exhaustive list of supported ecosystems.
+
+#### PyPI/uv example
+
+```yaml
+- name: Install dependencies
+  env:
+    IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
+    export UV_INDEX_URL="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/python/simple"
+    uv pip install -r requirements.txt
+```
+
+#### Go example
+
+```yaml
+- name: Build
+  env:
+    IDENTIFIER: "gha:${{ github.repository }}/${{ github.run_id }}/${{ job.check_run_id }}"
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    IDENTIFIER_ENC=$(jq -rn --arg v "$IDENTIFIER" '$v|@uri')
+    export GOPROXY="https://windlasstech:${SS_REGISTRY_KEY}::${IDENTIFIER_ENC}@registry.stepsecurity.io/go"
+    go build ./...
+```
+
+Leave `GOSUMDB` at its default and never set `GOSUMDB=off`. Direct verification against
+`sum.golang.org` stays intact when **Proxy Checksum Database** is off. Leave that setting off unless
+runners cannot reach `sum.golang.org`, as described in
+[Dependency Security: Ecosystem-Specific Routing Requirements](./dependency-security.md#ecosystem-specific-routing-requirements).
+
+#### Cargo example
+
+```yaml
+- name: Configure the secure registry
+  env:
+    CARGO_HOME: ${{ runner.temp }}/cargo
+    SS_REGISTRY_KEY: ${{ steps.retrieve-registry-key.outputs.STEPSECURITY_REGISTRY_KEY }}
+  run: |
+    mkdir -p "$CARGO_HOME"
+    cat >> "$CARGO_HOME/config.toml" <<'EOF'
+    [registry]
+    global-credential-providers = ["cargo:token"]
+
+    [source.crates-io]
+    replace-with = "stepsecurity"
+
+    [registries.stepsecurity]
+    index = "sparse+https://registry.stepsecurity.io/rust/"
+    EOF
+    cat >> "$CARGO_HOME/credentials.toml" <<EOF
+    [registries.stepsecurity]
+    token = "${SS_REGISTRY_KEY}"
+    EOF
+
+- name: Build
+  env:
+    CARGO_HOME: ${{ runner.temp }}/cargo
+  run: cargo build --locked
+
+- name: Remove temporary Cargo home
+  if: always()
+  env:
+    CARGO_HOME: ${{ runner.temp }}/cargo
+  run: rm -rf "$CARGO_HOME"
+```
+
+Isolate client-created credential files in a job-scoped temporary directory and remove it with an
+`if: always()` cleanup step.
+
+### Egress and verification
+
+When using `egress-policy: block`, allow `registry.stepsecurity.io` using the Harden Runner endpoint
+syntax wherever the job connects directly to Secure Registry. Terraform jobs must also allow the
+hosts that serve approved provider and module archives. Go jobs using direct checksum verification
+must also allow `sum.golang.org`; never respond to blocked checksum traffic by disabling
+verification. Begin with audit mode when the required destinations are not yet known, then move to a
+complete block-mode allow-list.
+
+For jobs that retrieve the key from BWS, the block-mode allow-list must also include the Bitwarden
+service endpoints required by the pinned action. Identify them from Bitwarden's official
+configuration and confirm them in Harden Runner audit telemetry.
+
+After onboarding or changing the integration, run the relevant installation and confirm the expected
+requests and outcomes in Secure Registry Policy Evaluations. For npm, verify tarball downloads as
+well as metadata requests. Harden Runner egress telemetry and Secure Registry Policy Evaluations are
+complementary evidence sources; neither proves the other integration path.
+
 ## Permission Management
 
-When adding or modifying workflows, contributors must:
+All PR authors, including external contributors and authorized Windlass members, are responsible for
+permission declarations in workflows they add or modify. Repository maintainers review those
+declarations and implement the required controls; repository maintainers and Windlass security
+owners administer protected settings and security exceptions within their respective scopes.
+
+When adding or modifying workflows, all PR authors must:
 
 1. **Explicit top-level permissions**: Set `permissions: {}` or minimal read-only permissions at the
    workflow level. This establishes a secure default that prevents accidental privilege escalation.
@@ -240,7 +447,7 @@ jobs:
 
 ## Release Artifact Integrity
 
-Release artifact provenance, SBOM attestations, linked artifacts uploads, and consumer verification
+Release artifact provenance, SBOM attestations, linked artifacts uploads, and artifact verification
 commands are documented in [Artifact Attestations](./artifact-attestations.md).
 
 Use this workflow hardening guide for GitHub Actions permissions, SHA-pinning, runner security, and
@@ -258,6 +465,11 @@ requirements.
 - [GitHub-hosted runners](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners)
 - [How reusable workflows use runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusable-workflows#how-reusable-workflows-use-runners)
 
+### Bitwarden Secrets Manager
+
+- [GitHub Actions integration](https://bitwarden.com/help/github-actions-integration.md)
+- [Bitwarden Secrets Manager action v3.0.1 README](https://github.com/bitwarden/sm-action/blob/v3.0.1/README.md)
+
 ### Step Security
 
 - [Step Security - Admin Experience](https://docs.stepsecurity.io/admin-experience)
@@ -270,3 +482,6 @@ requirements.
 - [Harden-Runner Policy Store](https://docs.stepsecurity.io/github-actions/harden-runner/policy-store)
 - [Fix a blocked endpoint in your workflow](https://docs.stepsecurity.io/start-here/guides/how-to-fix-a-blocked-endpoint-in-your-workflow)
 - [Harden Runner auto-detects cache endpoints (reusable workflows)](https://www.stepsecurity.io/blog/harden-runner-github-action-now-auto-detects-cache-endpoints)
+- [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+- [StepSecurity Dev Machine Guard Package Config Policies](https://docs.stepsecurity.io/developer-machines/device-policy/policies)
+- [Secure Registry Community Tier coverage and limitations](https://docs.stepsecurity.io/packages/secure-registry/community-tier/coverage-and-limitations)

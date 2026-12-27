@@ -4,20 +4,47 @@
 > This page is part of the Windlass organization security policy. Start with
 > [SECURITY.md](../../SECURITY.md).
 
+## Audience and Access Model
+
+This page applies the
+[organization-wide audience and access model](../../SECURITY.md#audience-and-access-model) to
+dependency security. Contribution access is separate from build and administrative access:
+
+- **External contributors** may propose dependency manifests and lockfiles through the
+  [external contributor path](../../CONTRIBUTING.md#external-contributor-path). They receive no
+  StepSecurity dashboard access, BWS access, Secure Registry API keys, or other organization
+  secrets. The ability to contribute a dependency change does not grant access to the systems or
+  credentials used to build or verify it.
+- **Authorized Windlass members** use Dev Machine Guard-managed settings for supported clients and
+  per-user routing with the documented
+  [BWS and fnox activation path](./secrets-management.md#activate-the-low-risk-secure-registry-key)
+  for clients outside policy coverage.
+- **Repository maintainers** configure package-manager clients and repository routing, review
+  manifests and lockfiles, and verify Secure Registry Policy Evaluations. These responsibilities do
+  not transfer central policy or key ownership.
+- **Windlass security owners** own central Secure Registry policy in the StepSecurity dashboard and
+  the shared registry-key lifecycle in BWS, including issuance, rotation, canonical storage, and
+  access decisions.
+- **Trusted Windlass-managed CI jobs** are the only GitHub Actions jobs that receive the dedicated
+  CI machine-account credential for registry-key retrieval. Existing trusted-job and job-scoped
+  secret controls apply, and untrusted pull-request jobs receive no registry credential.
+
 All projects must commit dependency lockfiles to version control to ensure reproducible builds and
 enable security auditing.
 
-## Dependency Defense Overview
+## Dependency Defense in Depth
 
-Dependency security uses layered controls so each tool covers a different point in the lifecycle:
+Dependency security applies **Defense in Depth** through complementary controls at different
+lifecycle stages, reducing reliance on any single tool:
 
-| Control               | Timing                       | Scope                        | Primary outcome                              |
-| :-------------------- | :--------------------------- | :--------------------------- | :------------------------------------------- |
-| **Lockfiles**         | During development and build | Resolved dependency graph    | Reproducible builds and reviewable diffs     |
-| **Dependabot**        | Continuous and scheduled     | Existing dependency versions | Update PRs for vulnerable or stale packages  |
-| **Cooldowns**         | Before version update PRs    | Newly published versions     | Time for malicious releases to be detected   |
-| **Dependency Review** | Pull request                 | Newly changed dependencies   | Blocks vulnerable or non-compliant additions |
-| **OSV Scanner**       | Pull request and schedule    | Full dependency tree         | Finds known vulnerabilities across projects  |
+| Control               | Timing                          | Scope                                         | Primary outcome                                           |
+| :-------------------- | :------------------------------ | :-------------------------------------------- | :-------------------------------------------------------- |
+| **Lockfiles**         | During development and build    | Resolved dependency graph                     | Reproducible builds and reviewable diffs                  |
+| **Secure Registry**   | Package resolution and download | Supported requests routed through the service | Enforces registry policies and records policy evaluations |
+| **Dependabot**        | Continuous and scheduled        | Existing dependency versions                  | Update PRs for vulnerable or stale packages               |
+| **Cooldowns**         | Before version update PRs       | Newly published versions                      | Time for malicious releases to be detected                |
+| **Dependency Review** | Pull request                    | Newly changed dependencies                    | Blocks vulnerable or non-compliant additions              |
+| **OSV Scanner**       | Pull request and schedule       | Full dependency tree                          | Finds known vulnerabilities across projects               |
 
 ## Lockfile Requirements
 
@@ -29,6 +56,8 @@ Dependency security uses layered controls so each tool covers a different point 
 | Node.js/pnpm | `pnpm-lock.yaml`                             | ✅ Yes          |
 | Bun          | `bun.lock`                                   | ✅ Yes          |
 | Python/pip   | `requirements.txt` (pinned) or `poetry.lock` | ✅ Yes          |
+| Python/uv    | `uv.lock`                                    | ✅ Yes          |
+| Terraform    | `.terraform.lock.hcl` (providers)            | ✅ Yes          |
 | Go           | `go.sum`                                     | ✅ Yes          |
 | Java/Maven   | `pom.xml` (with versions)                    | ✅ Yes          |
 | Java/Gradle  | `gradle.lockfile`                            | ✅ Yes          |
@@ -74,7 +103,8 @@ managers default to 1 day — and it satisfies the Semgrep cooldown rules, which
 | **Python/pip**            | 7-14 days | 14-21 days | 21-30 days | PyPI has slower yank response; conservative approach recommended                 |
 | **Go**                    | 7 days    | 7-14 days  | 14-21 days | Go modules are immutable; supply chain attacks less common but possible          |
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
+>
 > SemVer-based cooldown (`semver-major-days`, `semver-minor-days`, `semver-patch-days`) is only
 > supported by package ecosystems that use Semantic Versioning. Ecosystems like **GitHub Actions**,
 > **Docker**, **Terraform**, and **Bazel** only support `default-days`.
@@ -88,13 +118,34 @@ managers default to 1 day — and it satisfies the Semgrep cooldown rules, which
 
 #### Cooldown Rationale
 
-**Why cooldowns matter:**
+##### Why cooldowns matter
 
-- Most malicious packages are detected within 24-72 hours of publication
-- 7-day cooldown provides comfortable safety margin for community detection
-- Organizations with cooldowns were not exposed during major incidents (e.g., Nx, xz utils backdoor)
+- **Purpose and tradeoff:** Cooldowns are a first line of defense, not a guarantee. They delay
+  adoption so researchers, registries and downstream users have time to identify and respond to
+  malicious releases. The 7-day baseline balances exposure reduction against delayed routine feature
+  and bug-fix updates. A longer delay still cannot eliminate long-tail risk and can unnecessarily
+  postpone useful updates.
+- **npm evidence:**
+  [Tassio et al., _Hurry Up and Wait: Malware Detection Timelines and Minimum Release Age for npm_](https://doi.org/10.1145/3848003.3848013)
+  measured publication-to-advisory-publication time as a proxy for detection. Among 226 malicious
+  versions with usable publication timestamps, 50% had an advisory by approximately 18 hours and 69%
+  by approximately 8 days; the download-weighted analysis reached 94.2% by approximately 8 days.
+  Advisory publication can lag actual detection or removal. These findings make a 7-day baseline a
+  defensible tradeoff close to the study's approximately 8-day download-weighted window, not a
+  guarantee of safety.
+- **PyPI evidence:**
+  [PyRank's removal and quarantine dataset](https://pyrank.org/advisories/time-on-pypi/) compares
+  advisory-associated package upload times with PyPI changelog events. As of 12026-12-26, it reports
+  93.1% of recorded cases ending within 3 days and 95.7% within 7 days. These figures measure
+  recorded removal or quarantine, not first detection, and do not establish how long malicious code
+  was actually available or how quickly PyPI responded.
+- **Reassessment:** Do not combine these different endpoints or generalize them across ecosystems.
+  Attack and response practices change, and older samples may not represent current conditions.
+  Review the baseline against current ecosystem data and incident experience. Cooldown remains one
+  layer in the Defense in Depth strategy; no delay covers the entire long tail or replaces review,
+  scanning and response controls.
 
-**SemVer-specific delays:**
+##### SemVer-specific delays
 
 - **Patch (z in x.y.z)**: Bug fixes only; shortest cooldown acceptable
 - **Minor (y in x.y.z)**: New features; moderate cooldown for API stability verification
@@ -140,7 +191,7 @@ updates:
         patterns: ["*"]
         update-types: ["patch"]
     reviewers:
-      - "windlass-tech/security-team"
+      - "windlasstech/security-team"
 ```
 
 #### Install-Time Release-Age Gates
@@ -183,7 +234,8 @@ disable a gate globally to land a hotfix.
 pip, Cargo, Go modules, Maven/Gradle, NuGet, and Composer have no native release-age gate (Python
 repositories using uv are covered by the gate above). For repositories in those ecosystems,
 compensate with the Dependabot cooldown above plus lockfile diff review, Dependency Review and OSV
-Scanner gates, and — where available — a proxy registry that delays mirroring new releases.
+Scanner gates, and [Secure Registry](#secure-registry) where supported. The registry control is
+additive and does not replace any of these controls.
 
 ### Additional Supply Chain Defenses
 
@@ -194,6 +246,206 @@ Combine cooldowns with:
 - **Dependency review workflows**: Require human review for new dependencies
 - **Lockfile verification**: Always review `Cargo.lock`/`package-lock.json` diffs in PRs
 
+## Secure Registry
+
+Windlass security owners must manage StepSecurity Secure Registry policies centrally in the
+StepSecurity dashboard. Windlass security owners must define per-ecosystem controls, cooldown
+periods, exemptions, block lists, and registry-specific settings. Control availability differs by
+ecosystem; consult the current official policy documentation before assuming that a control applies
+to a particular registry.
+
+Authorized devices and trusted CI must route supported package resolution and downloads through
+Secure Registry. A saved dashboard policy is not sufficient: Secure Registry evaluates only requests
+that reach the service.
+
+### Policy Scope and Exceptions
+
+Depending on ecosystem availability, Secure Registry controls include Cooldown Period, Compromised
+Packages, Custom Block List, Released Tags Only for Go, and Typosquatting Protection. Registry
+Settings separately control behavior such as download URL rewriting and client-facing block
+messages.
+
+These controls operate independently:
+
+- A cooldown exemption bypasses only the cooldown check. Compromised-package checks, custom block
+  lists, typosquatting protection, and other enabled controls still apply.
+- Prefer exact-version cooldown exemptions for urgent fixes over package-wide exemptions. An
+  automatic security-fix exemption likewise applies only to the registry cooldown.
+- A registry cooldown exemption does not waive a package manager's install-time release-age gate,
+  lockfile review, Dependency Review, testing, or other repository requirements.
+- Go Released Tags Only can reject commit hashes, branch names, and pseudo-versions. Roll out this
+  restriction carefully because dependencies without published release tags can break builds.
+- Typosquatting whitelist entries exempt exact package names from that check only.
+
+Secure Registry cooldowns supplement the Dependabot cooldowns and install-time release-age gates
+above. They do not replace or relax the organization baseline.
+
+### Repository Integration Responsibilities
+
+Windlass security owners manage issuance and rotation of the shared key across ecosystems. Keep the
+canonical unsuffixed `STEPSECURITY_REGISTRY_KEY` in Bitwarden Secrets Manager (BWS). Coordinate
+changes across BWS, Dev Machine Guard policies, and manually configured clients. Verify each
+affected route after rotation.
+
+Repository maintainers must integrate each supported ecosystem without forcing protected sources on
+external contributors. For direct local access, follow
+[Local Client Integration](#local-client-integration). For an artifact repository manager, configure
+Secure Registry as its upstream and use its protected credential facility. Allow
+`registry.stepsecurity.io` for direct connections and [Terraform archive hosts](#terraform)
+separately. Escalate provisioning or retrieval failures to security owners rather than creating
+replacement credentials.
+
+Trusted Windlass-managed CI jobs must use the designated machine account with read-only access only
+to the dedicated Windlass registry project `20977823-c2c1-4665-91c2-b52a011ab6be`, which contains
+`STEPSECURITY_REGISTRY_KEY`. Supply that account's bootstrap token through the shared GitHub
+Organization secret `BWS_SECURE_REGISTRY_ACCESS_TOKEN`, available only to selected repositories and
+trusted workflows. It must not contain a copy of the registry API key and must never be a local
+authorized-member token.
+
+Trusted CI retrieves `STEPSECURITY_REGISTRY_KEY` from BWS by secret UUID
+`28981c45-874a-4b35-8e59-b525013ace66` at runtime and uses the `gha:` run identifier in
+[Workflow Hardening](./workflow-hardening.md#secure-registry-in-github-actions), never a developer's
+configuration or Device ID. Do not duplicate the registry key in GitHub secrets or variables.
+Untrusted jobs receive neither credential.
+
+### Local Client Integration
+
+Start with
+[Dev Machine Guard: Package Config Policies](./dev-machine-guard.md#package-config-policies). Dev
+Machine Guard manages npm/Bun/pnpm, pip/uv and Go, including literal device-suffixed credentials in
+their approved per-user files. Manual clients follow
+[Activate the Low-Risk Secure Registry Key](./secrets-management.md#activate-the-low-risk-secure-registry-key).
+BWS stores only the canonical unsuffixed `STEPSECURITY_REGISTRY_KEY`; Dev Machine Guard, native
+client configuration and fnox derivations share the machine-wide `STEPSEC_DEVICE_ID`.
+
+Manual clients use native per-user interpolation where supported and `default` references in the
+committed project `fnox.toml` for the remaining clients. Follow the canonical
+[client configuration and credential matrix](./dev-machine-guard.md#client-configuration) for each
+client's exact setup. Manual native files must not persist raw or resolved keys. Only the managed
+[approved credential fields](./dev-machine-guard.md#approved-credential-files) may store the literal
+Secure Registry key. See the
+[Secure Registry key risk assessment](./secrets-management.md#secure-registry-assessment) for its
+public-package read-only scope and Low classification.
+
+Package-manager routing remains in per-user device-global files, never project configuration, so
+external contributors retain public defaults. The project `fnox.toml` is committed by default and
+contains references and nonsecret templates only.
+
+StepSecurity can accept requests without source attribution. Windlass requires
+`<key>::dev:<device-id>` for direct local clients. Use the exact resolved Device ID of the approved
+[Developer Machine](https://docs.stepsecurity.io/developer-machines/devices), including the
+machine-wide `STEPSEC_DEVICE_ID` override. Do not infer it from a hardware serial. The suffix
+identifies a reported source; it does not enroll or authenticate the device, prove possession, or
+replace API-key authentication.
+
+### Ecosystem-Specific Routing Requirements
+
+For cross-ecosystem GitHub Actions integration, configuration examples, and Harden Runner
+requirements, see
+[Workflow Hardening: Secure Registry in GitHub Actions](./workflow-hardening.md#secure-registry-in-github-actions).
+
+#### npm
+
+Keep Tarball URL Rewriting enabled in the organization registry settings. Without it, absolute
+tarball URLs in npm metadata can send the actual download directly to the public npm registry,
+bypassing Secure Registry and its Policy Evaluations. Verify download entries, not just metadata
+requests.
+
+#### Packagist (PHP)
+
+- Keep Dist URL Rewriting enabled so dist archives pass through Secure Registry.
+- For local direct integrations, configure Secure Registry and disable the default `packagist.org`
+  repository only in the authorized user's `$COMPOSER_HOME/config.json`, not in committed
+  `composer.json` configuration. External contributors without that user configuration retain
+  Packagist. Apply the same routing through reviewed trusted configuration in CI and repository
+  managers.
+- Existing `composer.lock` files can retain original download hosts. After enabling Dist URL
+  Rewriting, run `composer update` once within the existing constraints, review every version and
+  URL change, and commit the reviewed lockfile. `composer update mirrors` does not perform this
+  conversion.
+- Secure Registry covers packages from `packagist.org`. Custom VCS repositories, forks, WordPress
+  Packagist, Drupal repositories, and other separately declared sources do not pass through it
+  unless the official documentation explicitly says otherwise.
+
+#### Go
+
+Leave `GOSUMDB` at its default and never set `GOSUMDB=off`. By default, the Go command verifies
+modules directly against `sum.golang.org`, so verification stays intact and build runners must be
+able to reach that host when checksum proxying is disabled. The optional **Proxy Checksum Database**
+setting controls whether checksum-database traffic is routed through Secure Registry; it does not
+enable or disable checksum verification. Leave this setting off unless build runners cannot reach
+`sum.golang.org`; enable it for runners that cannot reach that host.
+
+#### Terraform
+
+- The Setup Guide currently labels Terraform support Beta and documents Terraform CLI with
+  `registry.terraform.io`. OpenTofu, direct git modules, and modules from other registry hosts are
+  outside that integration.
+- Keep normal module and provider source addresses in Terraform configuration; configure the CLI
+  service endpoints and credentials instead.
+- Approved provider and module archives can download directly from their usual hosts, such as
+  GitHub. Egress allow-lists must include those archive hosts in addition to
+  `registry.stepsecurity.io`.
+- In CI, use the documented CLI configuration and the `TF_TOKEN_registry_terraform_io`
+  environment-variable path rather than writing the raw API key into workflow files.
+
+### Verification and Audit
+
+Repository maintainers must verify each integration at onboarding, after routing, policy,
+client-version, OS, credential, or device identity changes, and whenever an audit reveals a
+mismatch. These are not per-command checks. Record the client, version, route, and results without
+recording credentials.
+
+1. For a local client, record the applicable fixed endpoint from
+   [Dev Machine Guard and Package Manager Configuration](./dev-machine-guard.md#secure-registry-endpoints),
+   then review the authenticated in-app Secure Registry Setup Guide and record the required
+   `windlasstech` username, credential placement, and encoding requirements used. The public guide,
+   agent instructions, and standard client documentation do not by themselves verify local
+   credential placement.
+2. Test the native client with an invalid synthetic key and synthetic Device ID in an isolated test
+   profile before live use. Check effective paths, ownership and `0600` permissions or user-only
+   ACLs without printing secrets.
+   - **Managed clients:** Confirm that only the designated Dev Machine Guard-approved per-user
+     credential fields persist synthetic or real literal device-suffixed credentials and that no
+     second credential source exists.
+   - **Manual clients:** Confirm that per-user native files retain only routing, the nonsecret
+     `windlasstech` username values and documented environment references. Verify native
+     interpolation where supported and for the remaining clients, verify that the committed project
+     `fnox.toml` derives the expected environment values. Run
+     `fnox --if-missing error exec --only CARGO_REGISTRIES_STEPSECURITY_TOKEN,TF_TOKEN_registry_terraform_io,BUNDLE_REGISTRY__STEPSECURITY__IO,COMPOSER_AUTH -- true`
+     to validate all derived values without printing them. No raw canonical or resolved composed
+     credential may persist in a native file.
+   - **Every local client:** Reject every other credential copy, including raw or encoded values in
+     repository files, lockfiles, URLs, scripts, shell profiles, history, logs, backups, artifacts
+     and caches. Repeat the applicable checks after live use. CI must not retain retrieved
+     credentials.
+3. For local clients, match the managed configured suffix, native interpolated suffix or
+   fnox-derived suffix to the approved machine's resolved `device_id`. For trusted CI, check BWS
+   retrieval and the expected `gha:` identifier instead.
+4. Resolve fresh metadata and download an uncached package through the live integration. Verify
+   [direct Terraform archives](#terraform) separately.
+5. Open
+   [Policy Evaluations](https://docs.stepsecurity.io/packages/secure-registry/policy-evaluations)
+   and filter by the expected ecosystem, package, and source. For an authorized-member machine,
+   follow the source to the exact **Developer Machine** whose recorded Device ID matches the
+   approved device. Confirm that every expected local request has exactly `dev:<device-id>` for that
+   device; a missing identifier, a different device, or a raw-key-only request fails verification.
+6. Confirm that both metadata and applicable download requests appear and that their outcomes match
+   the intended policy:
+   - **Allowed**: no enabled blocking control matched.
+   - **Modified**: a control changed the response, such as removing cooldown versions from metadata.
+   - **Blocked**: a control prevented the requested package or version from being delivered.
+   - **Skipped**: shown per control when that control was disabled or unavailable and was not
+     evaluated.
+7. Expand modified or blocked entries to confirm the applied control and reason.
+8. Treat missing metadata or download entries, an unexpected source or outcome, a Developer Machine
+   mismatch, incorrect `dev:` attribution, or any failed identity or persistence check as failed
+   integration verification. Correct the configuration and repeat the checks. Neither a configured
+   registry URL nor installation success proves enforcement.
+
+Policy Evaluations provide registry-request evidence. They do not replace lockfile review,
+Dependency Review, OSV Scanner, release provenance, SBOM attestations, or artifact verification.
+
 ## Dependency Review
 
 The [Dependency Review Action](https://github.com/actions/dependency-review-action) scans pull
@@ -201,7 +453,8 @@ requests for vulnerable or non-compliant dependencies before they enter the code
 diff-based analysis comparing dependencies in the PR head against the base, identifying changes that
 introduce known vulnerabilities or license violations.
 
-> [!NOTE]  
+> [!NOTE]
+>
 > Dependency Review is available for all public repositories. For private repositories, GitHub
 > Advanced Security is required.
 
@@ -435,6 +688,12 @@ working reference consumer when wiring the PR diff scan and full scan into your 
 
 ## References
 
+### StepSecurity Secure Registry
+
+- [Secure Registry Policy](https://docs.stepsecurity.io/packages/secure-registry/policy)
+- [Secure Registry Setup Guide](https://docs.stepsecurity.io/packages/secure-registry/setup-guide)
+- [Secure Registry Policy Evaluations](https://docs.stepsecurity.io/packages/secure-registry/policy-evaluations)
+
 ### Dependency Review
 
 - [Dependency Review Action Repository](https://github.com/actions/dependency-review-action)
@@ -456,6 +715,9 @@ working reference consumer when wiring the PR diff scan and full scan into your 
 ### Dependency Cooldown
 
 - [OpenSSF Concise Guide for Developing More Secure Software](https://best.openssf.org/Concise-Guide-for-Developing-More-Secure-Software.html)
+- [Tassio et al., _Hurry Up and Wait: Malware Detection Timelines and Minimum Release Age for npm_](https://doi.org/10.1145/3848003.3848013)
+  ([author-hosted PDF](https://ldklab.github.io/assets/papers/scored26-relage.pdf))
+- [PyRank: How long do packages flagged as malicious stay on PyPI?](https://pyrank.org/advisories/time-on-pypi/)
 - [GitHub Dependabot cooldown configuration](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/optimizing-pr-creation-version-updates)
 - [Bun minimumReleaseAge](https://bun.com/docs/pm/cli/install#minimum-release-age)
 - [pnpm minimumReleaseAge](https://pnpm.io/settings#minimumreleaseage)

@@ -27,6 +27,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 │   └── security/                   # Security companions (linked from SECURITY.md)
 │       ├── artifact-attestations.md       # Provenance, SBOM, verification requirements
 │       ├── dependency-security.md         # Dependency/lockfile policy, update automation
+│       ├── secrets-management.md          # fnox local secret isolation and CI boundaries
 │       ├── slsa-compliance-framework.md   # SLSA source/build controls
 │       └── workflow-hardening.md          # Actions/permissions/runner hardening
 ├── .github/
@@ -76,6 +77,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 | Change scorecard logic           | `.github/workflows/scorecard-reusable.yml`             |
 | Edit artifact attestation policy | `docs/security/artifact-attestations.md`               |
 | Edit dependency security         | `docs/security/dependency-security.md`                 |
+| Edit secrets management          | `docs/security/secrets-management.md`                  |
 | Edit SLSA compliance             | `docs/security/slsa-compliance-framework.md`           |
 | Edit CI hardening                | `docs/security/workflow-hardening.md`                  |
 | Modify OSV PR scan               | `.github/workflows/osv-scanner-pr-reusable.yml`        |
@@ -199,7 +201,7 @@ parentheses or a comma-heavy list.
 
 ## COMMANDS
 
-```bash
+```sh
 # Setup
 bun install                    # Installs deps + lefthook hooks
 

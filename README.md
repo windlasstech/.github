@@ -436,7 +436,7 @@ built-in formatter (`bun fmt`) for consistent Markdown, YAML, and JSON/JSONC sty
 
 #### Setup
 
-```bash
+```sh
 bun install
 ```
 
@@ -471,7 +471,7 @@ The hooks are installed automatically when you run `bun install` via the `prepar
 
 To manually run the pre-commit hook:
 
-```bash
+```sh
 bunx lefthook run pre-commit
 ```
 

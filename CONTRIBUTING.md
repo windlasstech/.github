@@ -22,7 +22,7 @@ This repository accepts contributions for:
 - Protocol/spec clarifications
 - Conformance tests and fixtures
 - Documentation and examples
-- Developer tooling for interoperability
+- Development tooling for interoperability
 
 This repository does not accept direct contributions for:
 
@@ -31,6 +31,30 @@ This repository does not accept direct contributions for:
 
 If your change depends on non-public backend behavior, open an issue first so maintainers can guide
 the correct path.
+
+## External Contributor Path
+
+External contributors may fork public repositories, create a short-lived branch, run available
+public checks, and open PRs without a Windlass account, fnox installation or enrollment, BWS access,
+a machine account, or organization secrets. The
+[secrets management audience and access model](docs/security/secrets-management.md#audience-and-access-model)
+defines member-only access.
+
+Some repositories may include a reviewed `fnox.toml` for authorized members. Cloning or editing that
+file does not itself run fnox. Contributors who independently enable fnox shell integration may have
+prompt hooks process repository config and encounter credential-resolution errors. Review unfamiliar
+config before allowing shell integration to load it; if necessary, use a shell without that
+integration for the checkout. You do not need fnox activation or Windlass credentials to contribute.
+
+For this documentation repository, Markdown lint and formatting checks require no Windlass-issued
+credentials. For other repositories, credential-free contribution does not guarantee a
+credential-free build or test run. Each repository must document its private dependency limits and
+the meaningful subset of checks that contributors can run without credentials.
+
+If a build or check requires an authenticated Secure Registry or another protected service, do not
+bypass registry controls, borrow tokens, or receive secrets through untrusted PR execution. Run the
+checks available to you and note any skipped checks in the PR. Repository maintainers coordinate
+required trusted validation without exposing secrets to PR code.
 
 ## Contribution Categories
 
@@ -60,14 +84,17 @@ the correct path.
 1. Check existing issues and discussions to avoid duplicate work.
 2. For non-trivial changes, open an issue with problem statement and approach.
 3. For substantial changes, submit an RFC issue before implementation.
-4. Fork and create a short-lived branch:
+4. Create a short-lived branch. External contributors fork the public repository and branch in their
+   fork. Authorized members branch according to their repository permissions:
    - `feature/<short-description>`
    - `fix/<short-description>`
    - `docs/<short-description>`
 5. Implement changes with tests/docs updates as needed.
 6. If the change is meaningful to users or downstream integrators, update `CHANGELOG.md` under
    `[Unreleased]` in the same PR.
-7. Ensure CI is green.
+7. Ensure CI is green for all checks available to the PR and note any skipped checks in the PR.
+   Privileged release or credentialed validation is coordinated separately by maintainers, not by
+   exposing protected credentials to PR code.
 8. Open a PR using the PR template, including the changelog category and user-facing note.
 
 > [!NOTE]  
@@ -220,10 +247,17 @@ Automation and AI assistance:
 When contributing workflow changes or release-related code, you **must** follow the supply chain
 integrity requirements documented in [`SECURITY.md`](SECURITY.md#supply-chain-integrity).
 
+All PR authors proposing workflow changes follow the same controls. Protected settings and secrets
+are administered by authorized maintainers. See the
+[workflow hardening audience and access model](docs/security/workflow-hardening.md#audience-and-access-model).
+
 Key requirements include:
 
-- **SHA-pinned actions**: All `uses:` references in GitHub Actions workflows must be pinned to the
-  full 40-character commit SHA (add `# vX.Y.Z` comment for readability).
+- **SHA-pinned actions**: Pin third-party actions and reusable workflows to full-length commit SHAs
+  (add `# vX.Y.Z` comments for readability). Follow
+  [Workflow Hardening: Internal Reusable Workflows](docs/security/workflow-hardening.md#internal-reusable-workflows)
+  for local reusable paths and the documented Windlass `@main` exception. Callers outside Windlass
+  must use full-length SHAs for the organization's reusable workflows.
 - **Harden Runner (StepSecurity Enterprise)**: Every job in every repository, public or private,
   must start with `step-security/harden-runner`, at minimum in audit mode (`egress-policy: audit`).
   Once a workflow's baseline of outbound destinations is established, switching to
@@ -231,7 +265,7 @@ Key requirements include:
 - **StepSecurity Maintained Actions**: When a third-party action is needed, prefer the
   [StepSecurity Maintained Action](https://docs.stepsecurity.io/github-actions/actions/stepsecurity-maintained-actions)
   replacement where one exists.
-- **GPG-signed commits**: All commits must be GPG-signed.
+- **Cryptographically signed commits**: Sign every commit with GPG, SSH, or Sigstore gitsign.
 - **Job-level permissions**: Prefer job-level `permissions` over top-level `permissions`.
 
 Dependabot automatically updates SHA-pinned action references via weekly PRs.
@@ -241,8 +275,9 @@ Dependabot automatically updates SHA-pinned action references via weekly PRs.
 > [!IMPORTANT]  
 > Do not report vulnerabilities in public issues or PRs.
 
-Follow [`SECURITY.md`](SECURITY.md) for private disclosure and vulnerability reporting procedures.
-Public vulnerability details may be removed until coordinated remediation is complete.
+Follow [`SECURITY.md`](SECURITY.md#reporting-a-vulnerability) for private disclosure and
+vulnerability reporting procedures. Public vulnerability details may be removed until coordinated
+remediation is complete.
 
 ## Legal: License and DCO/CLA
 
