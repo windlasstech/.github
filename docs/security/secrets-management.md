@@ -7,7 +7,8 @@
 This guide classifies credentials for every delivery mechanism, including native per-user
 configuration, Dev Machine Guard, Bitwarden Secrets Manager (BWS), fnox, CI and service clients, and
 artifact repository managers. It then provides the operational procedures for High and Moderate
-secrets in BWS and fnox. The CI and service boundaries apply independently of local delivery.
+secrets and the Low Secure Registry shell-integration path in BWS and fnox. The CI and service
+boundaries apply independently of local delivery.
 
 **Treat unclassified secrets as High.** Classify a credential by what an unauthorized holder could
 do, not by what the usual command does. These local protections apply only to authorized members
@@ -52,23 +53,36 @@ this does not isolate the value from other processes running as that user. Never
 ### Secure Registry Assessment
 
 **`STEPSECURITY_REGISTRY_KEY` is Low.** It permits read-only access to public packages and grants no
-dashboard, policy management, write, publish or private-package access. Frequent use favors native
-configuration. Windlass accepts literal device-suffixed credentials in approved per-user files and
-the following residual risks:
+dashboard, policy management, write, publish or private-package access. Windlass accepts literal
+credential persistence only in Dev Machine Guard-managed per-user files for npm/Bun/pnpm, pip/uv and
+Go. BWS stores only the canonical unsuffixed key. Manual clients use one of two delivery paths:
 
-- Same-user processes can read and copy the plaintext credential.
+- Where native per-user configuration supports interpolation, clients compose the injected
+  `STEPSECURITY_REGISTRY_KEY` with the machine-wide `STEPSEC_DEVICE_ID` directly.
+- Other clients use `default` references in the committed project `fnox.toml` to derive their native
+  environment credentials automatically from the same two values.
+
+Manual native files must not persist the raw or composed credential. Windlass accepts the following
+residual risks:
+
+- Same-user processes can read and copy plaintext credentials from managed client files. Activated
+  shells and their children can read injected registry values.
 - A copied key can generate unauthorized or excessive traffic and pollute audit records. Clients
   supply attribution, so the records cannot prove device identity.
-- Approved devices and trusted CI share the key and must coordinate rotation.
+- Approved devices and trusted CI share the canonical key and must coordinate rotation. Activated
+  shells and running children can retain stale values until refreshed.
 
-See [Dev Machine Guard](./dev-machine-guard.md) for configuration, identity checks and recovery.
+See [Dev Machine Guard](./dev-machine-guard.md) for configuration, identity checks and recovery, and
+[Activate the Low-Risk Secure Registry Key](#activate-the-low-risk-secure-registry-key) for fnox
+setup and rotation.
 
 ### Revocation, Rotation, and Reassessment
 
 On suspected exposure, stop use, notify the owner and revoke the credential at its issuer. Verify
 replacement across authorized consumers and confirm the old value no longer works. Reassess after
 incidents or changes to scope, consumers, detection or recovery. If the assessment no longer holds,
-withdraw persistence approval and treat the credential as High pending review.
+withdraw both managed literal-persistence approval and manual shell-activation approval, then treat
+the credential as High pending review.
 
 ## Access and Delivery Boundaries
 
@@ -140,9 +154,14 @@ List names only in `.env.example`. Check dotenv precedence so files cannot overr
 or redirect credentials.
 
 Use fnox's built-in `bitwarden-sm` provider, not custom helpers or direnv scripts. Neither High nor
-Moderate secrets are eligible for shell activation. Start enrollment and every command in a clean
-shell without inherited `FNOX_BWS_ACCESS_TOKEN`, `BWS_ACCESS_TOKEN`, or downstream credentials. fnox
-does not clear inherited values.
+Moderate secrets are eligible for shell activation. The only exception is the explicitly approved
+Low Secure Registry path below. `BWS_ACCESS_TOKEN` remains provider-only with `env = false` and must
+never be activated.
+
+Start enrollment and every High or Moderate command in a clean shell without inherited
+`FNOX_BWS_ACCESS_TOKEN`, `BWS_ACCESS_TOKEN`, or downstream credentials. fnox does not clear
+inherited values. The machine-wide `STEPSEC_DEVICE_ID` is nonsecret and may remain inherited for
+both Dev Machine Guard and the manual Secure Registry integrations.
 
 ### Machine Accounts and Project Access
 
@@ -164,8 +183,8 @@ must retain its own account and token.
 
 #### Install fnox and the provider CLI
 
-For High or Moderate access, install fnox per OS user on each approved machine, not system-wide or
-in the project. Set the following in the user's global `~/.config/mise/config.toml`:
+For approved local BWS and fnox delivery, install fnox per OS user on each approved machine, not
+system-wide or in the project. Set the following in the user's global `~/.config/mise/config.toml`:
 
 ```toml
 [settings]
@@ -199,13 +218,13 @@ permanent exclusion.
 
 #### Review the committed configuration
 
-The following examples are non-operational templates for participating repositories that handle High
-or Moderate secrets. This repository currently has no root `fnox.toml` because no such local secrets
-are configured here. A participating repository commits a reviewed root `fnox.toml` with references
-and nonsecret settings only; do not treat this guide as requiring that file where none is needed.
-Before resolving secrets, review the checkout, working tree, and all loaded files, imports,
-providers, plugins, and rules. CODEOWNERS and pull-request review do not enforce runtime approval or
-provide isolation.
+The following examples are non-operational templates for participating repositories with approved
+local BWS and fnox delivery. A participating repository commits a reviewed root `fnox.toml` by
+default so project-directory entry can activate shell integration. It contains references and
+nonsecret settings only. This repository currently has no root `fnox.toml` because no such local
+secrets are configured here; that absence is not a prohibition. Before resolving secrets, review the
+checkout, working tree, and all loaded files, imports, providers, plugins, and rules. CODEOWNERS and
+pull-request review do not enforce runtime approval or provide isolation.
 
 Check the global `$FNOX_CONFIG_DIR/config.toml` (default `~/.config/fnox/config.toml`), parent and
 current directories, `fnox.<profile>.toml`, `fnox.local.toml`, and imports. Later and closer layers
@@ -230,7 +249,7 @@ service = "com.windlasstech.bws"
 
 [providers.bws]
 type = "bitwarden-sm"
-project_id = "<BWS_PROJECT_ID>"
+project_id = "20977823-c2c1-4665-91c2-b52a011ab6be"
 
 [secrets]
 BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
@@ -248,7 +267,7 @@ service = "com.windlasstech.bws"
 
 [providers.bws]
 type = "bitwarden-sm"
-project_id = "<BWS_PROJECT_ID>"
+project_id = "20977823-c2c1-4665-91c2-b52a011ab6be"
 
 [secrets]
 BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
@@ -274,10 +293,12 @@ select a High secret for exec. Keep the High-risk `BWS_ACCESS_TOKEN` provider-on
 `FNOX_BWS_ACCESS_TOKEN` before `BWS_ACCESS_TOKEN`, so inherited tokens can bypass the reviewed
 lookup.
 
-Require `if_missing = "error"` and explicit `--if-missing error`. Do not override with
-`FNOX_IF_MISSING`, defaults, fallbacks, or pending-only declarations. A pending proxy secret can
-allow the child to start before rejecting a request. Stop on missing values or sandbox failures and
-investigate rather than weakening controls.
+Require `if_missing = "error"` in every template. For High and Moderate command execution, also pass
+explicit `--if-missing error`. For High and Moderate secrets, do not override with
+`FNOX_IF_MISSING`, fallback defaults, or pending-only declarations. The Low Secure Registry
+template's reviewed `default` references are deterministic credential derivations, not fallback
+values, and are permitted. A pending proxy secret can allow the child to start before rejecting a
+request. Stop on missing values or sandbox failures and investigate rather than weakening controls.
 
 #### Provision the OS store once
 
@@ -311,6 +332,110 @@ directly:
 ```sh
 secret-tool store --label="Windlass BWS Access Token" service com.windlasstech.bws username "BWS_ACCESS_TOKEN"
 ```
+
+### Activate the Low-Risk Secure Registry Key
+
+Use shell integration only for an approved manual Secure Registry client. Complete
+[fnox and provider installation](#install-fnox-and-the-provider-cli),
+[configuration review](#review-the-committed-configuration), and
+[OS store enrollment](#provision-the-os-store-once) once per device. Set `STEPSEC_DEVICE_ID` as a
+machine-wide environment variable so Dev Machine Guard, native client configuration and fnox-derived
+credentials all use the same nonsecret identity. Keep `BWS_ACCESS_TOKEN` provider-only with
+`env = false`.
+
+The participating project commits its reviewed root `fnox.toml`, including the BWS reference and any
+required `default` derivations. This makes directory-scoped shell integration possible without a
+`fnox.local.toml` or project package-manager configuration. Package-manager routing remains in
+per-user device-global files, so external contributors without this setup retain public registries.
+If an external contributor independently activates fnox without approved BWS access,
+`fnox deactivate` stops organization-secret resolution without changing those public defaults.
+
+Commit the reference-only project template after review:
+
+```toml
+if_missing = "error"
+
+[providers.keychain]
+type = "keychain"
+service = "com.windlasstech.bws"
+
+[providers.bws]
+type = "bitwarden-sm"
+project_id = "20977823-c2c1-4665-91c2-b52a011ab6be"
+
+[secrets]
+BWS_ACCESS_TOKEN = { provider = "keychain", value = "BWS_ACCESS_TOKEN", if_missing = "error", env = false }
+STEPSECURITY_REGISTRY_KEY = { provider = "bws", value = "STEPSECURITY_REGISTRY_KEY", if_missing = "error", env = true }
+STEPSEC_DEVICE_ID = { if_missing = "error", env = false, sensitive = false }
+
+# Derived credentials for clients without native placeholder composition.
+CARGO_REGISTRIES_STEPSECURITY_TOKEN = { default = "${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}" }
+TF_TOKEN_registry_terraform_io = { default = "${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}" }
+BUNDLE_REGISTRY__STEPSECURITY__IO = { default = "windlasstech:${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}" }
+COMPOSER_AUTH = { default = '{"http-basic":{"registry.stepsecurity.io":{"username":"windlasstech","password":"${STEPSECURITY_REGISTRY_KEY}::dev:${STEPSEC_DEVICE_ID}"}}}' }
+```
+
+The documented
+[secret resolution order](https://fnox.jdx.dev/reference/configuration.html#resolution-order) falls
+back to the same-named inherited environment variable after any provider and `default` sources.
+`STEPSEC_DEVICE_ID = {}` therefore reads the existing machine-wide value; `env = false` only
+prevents fnox from injecting it again. If that variable is absent, `if_missing = "error"` fails fnox
+resolution instead of injecting an incomplete derived credential; no separate manual preflight is
+required. The Device ID is nonsecret and needs no `fnox.local.toml` or agent `config.json` copy. The
+nonsecret username is `windlasstech`.
+[`default`](https://fnox.jdx.dev/reference/configuration.html#default) expands each `${NAME}` from
+the referenced secret's resolved value, in any declaration order. The canonical BWS value remains
+unsuffixed, while fnox automatically derives the native environment values for Cargo, Terraform,
+Bundler and Composer. Maven, Gradle and NuGet use `STEPSECURITY_REGISTRY_KEY` and
+`STEPSEC_DEVICE_ID` directly through native interpolation. No credential-generation wrapper or
+inline command assignment is needed. Derived entries are alternate representations of the same Low
+key, not additional privileges. A project may omit derived entries for clients it does not use to
+reduce the number of injected aliases.
+
+Choose either activation model. Automatic directory activation is an explicit persistent-exposure
+exception for this Low key only and requires security-owner acceptance; it is not equivalent to
+command-scoped isolation. Without that acceptance, use manual session activation.
+
+1. **Automatic directory activation:** Add the appropriate command to the shell startup file once,
+   then open a new terminal in a trusted directory. Bash uses `~/.bashrc`, Zsh uses `~/.zshrc`, and
+   PowerShell uses `$PROFILE`.
+2. **Manual session activation:** Run the same command only in the current shell when registry
+   access is needed. Use this model to limit when the key remains in the interactive environment.
+
+```sh
+# Bash
+eval "$(fnox activate bash)"
+# Zsh
+eval "$(fnox activate zsh)"
+```
+
+```powershell
+# PowerShell
+(&fnox activate pwsh) | Out-String | Invoke-Expression
+```
+
+For other shells, follow the official
+[fnox shell-integration guidance](https://fnox.jdx.dev/guide/shell-integration.html).
+
+Automatic mode is permitted only within a security-owner-approved project-root allowlist. Do not use
+it in a general-purpose shell that enters arbitrary directories. Before leaving those approved roots
+or entering a newly cloned, unreviewed or materially changed checkout, use a nonactivated shell or
+run `fnox deactivate`. Review the effective `fnox.toml`, imports, providers and other configuration
+before reactivating or entering with the hook active. Treat an unexpected subsequent change as a new
+approval decision rather than trusting the previous review. If you cannot maintain this directory
+trust boundary, automatic activation is not approved; use manual session activation instead.
+
+The hook checks the merged configuration before prompts and on directory changes. Entering a
+participating project loads eligible secrets; leaving restores the previous environment. Injected
+values are visible to every child process launched from that shell, including editors, language
+servers, agents and lifecycle scripts. Choose manual activation and run `fnox deactivate` when done
+if you prefer to limit this ambient exposure. Neither model is a sandbox.
+
+fnox does not reload merely because a remote BWS value changed. After registry-key rotation, open a
+new terminal before verifying the replacement. If the daemon is enabled, run `fnox daemon clear`
+before opening that terminal. If you use a sync cache, refresh it with
+`fnox sync --provider <your-sync-provider> --local-file --force`; the rewritten local file triggers
+the hook. Restart clients and other child processes that received the old value.
 
 ### Inject Secrets for Local Commands
 
@@ -408,6 +533,7 @@ rotate affected downstream credentials at the issuing service.
 | Method                     | Who receives the real value                                   | Approved local use           |
 | :------------------------- | :------------------------------------------------------------ | :--------------------------- |
 | fnox keychain              | Provider chain only                                           | BWS bootstrap                |
+| fnox shell integration     | Activated shell and its child processes                       | Low Secure Registry key only |
 | fnox exec with `--only`    | Selected command and descendants                              | Moderate                     |
 | fnox proxy + sandbox       | Proxy and approved upstream service; child gets a placeholder | High, after isolation checks |
 | fnox proxy without sandbox | Proxy; child can bypass controls                              | Not approved                 |
@@ -418,7 +544,10 @@ rotate affected downstream credentials at the issuing service.
 - [fnox: Use an existing vault](https://fnox.jdx.dev/guide/existing-vault.html)
 - [fnox: Config files](https://fnox.jdx.dev/guide/config-files.html)
 - [fnox: Configuration reference](https://fnox.jdx.dev/reference/configuration.html)
+- [fnox: Secret `default` and `${NAME}` expansion](https://fnox.jdx.dev/reference/configuration.html#default)
+- [fnox: Secret resolution order](https://fnox.jdx.dev/reference/configuration.html#resolution-order)
 - [fnox: Running commands](https://fnox.jdx.dev/guide/running-commands.html)
+- [fnox: Shell integration](https://fnox.jdx.dev/guide/shell-integration.html)
 - [fnox: `fnox set`](https://fnox.jdx.dev/cli/set.html)
 - [fnox: `fnox exec`](https://fnox.jdx.dev/cli/exec.html)
 - [fnox: Credential proxy](https://fnox.jdx.dev/guide/proxy.html)
