@@ -1,0 +1,31 @@
+.github/workflows/osv-scanner-full-reusable.yml
+  s_dad6e68ea7f53b::t_7764f8e9ac50d1 169
+docs/security/dependency-security.md
+  s_9fae0d134a5864::t_7089af1932662b 699
+.github/workflows/osv-scanner-pr-reusable.yml
+  s_dad6e68ea7f53b::t_7764f8e9ac50d1 194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49671a2ba8f05d94e250e5a9b6b4e5b3259032ae",
+  "prompts": {},
+  "sessions": {
+    "s_9fae0d134a5864": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3d13db01ffec9T7342MAihwMf",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_dad6e68ea7f53b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d13db01ffec9T7342MAihwMf",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
