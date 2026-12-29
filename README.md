@@ -3,7 +3,7 @@
 [![Lint](https://github.com/windlasstech/.github/actions/workflows/lint.yml/badge.svg)](https://github.com/windlasstech/.github/actions/workflows/lint.yml)
 [![CodeQL](https://github.com/windlasstech/.github/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/windlasstech/.github/actions/workflows/github-code-scanning/codeql)
 [![Dependency Review](https://github.com/windlasstech/.github/actions/workflows/dependency-review.yml/badge.svg)](https://github.com/windlasstech/.github/actions/workflows/dependency-review.yml)
-[![OSV Scanner Smoke](https://github.com/windlasstech/.github/actions/workflows/osv-scanner-smoke.yml/badge.svg)](https://github.com/windlasstech/.github/actions/workflows/osv-scanner-smoke.yml)
+[![OSV Scanner](https://github.com/windlasstech/.github/actions/workflows/osv-scanner.yml/badge.svg)](https://github.com/windlasstech/.github/actions/workflows/osv-scanner.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/windlasstech/.github/badge)](https://scorecard.dev/viewer/?uri=github.com/windlasstech/.github)
 
 Centralized documents and information for the Windlass.
@@ -47,16 +47,16 @@ The Code of Conduct is available in multiple languages:
 
 ### CI/CD Workflows
 
-| Workflow              | File                                                                                                             | Purpose                                                                   | Reusable |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | :------: |
-| Lint                  | [`.github/workflows/lint.yml`](./.github/workflows/lint.yml)                                                     | Blocking Markdown and workflow linting checks                             |    No    |
-| autofix.ci            | [`.github/workflows/autofix.yml`](./.github/workflows/autofix.yml)                                               | Applies `bun fmt` fixes automatically via autofix.ci                      |    No    |
-| Dependency Review     | [`.github/workflows/dependency-review-reusable.yml`](./.github/workflows/dependency-review-reusable.yml)         | Reusable workflow for PR dependency vulnerability and license checks      |   Yes    |
-| Dependabot Auto-merge | [`.github/workflows/dependabot-auto-merge-reusable.yml`](./.github/workflows/dependabot-auto-merge-reusable.yml) | Reusable gated approval and deferred merge for dependency version updates |   Yes    |
-| Scorecard             | [`.github/workflows/scorecard-reusable.yml`](./.github/workflows/scorecard-reusable.yml)                         | Reusable workflow for OpenSSF Scorecard supply-chain security analysis    |   Yes    |
-| OSV Scanner PR        | [`.github/workflows/osv-scanner-pr-reusable.yml`](./.github/workflows/osv-scanner-pr-reusable.yml)               | Reusable workflow for PR diff vulnerability scans                         |   Yes    |
-| OSV Scanner Full      | [`.github/workflows/osv-scanner-full-reusable.yml`](./.github/workflows/osv-scanner-full-reusable.yml)           | Reusable workflow for full repository vulnerability scans                 |   Yes    |
-| OSV Scanner Smoke     | [`.github/workflows/osv-scanner-smoke.yml`](./.github/workflows/osv-scanner-smoke.yml)                           | Validates the reusable OSV workflows; reference consumer example          |    No    |
+| Workflow                    | File                                                                                                             | Purpose                                                                   | Reusable |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | :------: |
+| Lint                        | [`.github/workflows/lint.yml`](./.github/workflows/lint.yml)                                                     | Blocking Markdown and workflow linting checks                             |    No    |
+| autofix.ci                  | [`.github/workflows/autofix.yml`](./.github/workflows/autofix.yml)                                               | Applies `bun fmt` fixes automatically via autofix.ci                      |    No    |
+| Dependency Review           | [`.github/workflows/dependency-review-reusable.yml`](./.github/workflows/dependency-review-reusable.yml)         | Reusable workflow for PR dependency vulnerability and license checks      |   Yes    |
+| Dependabot Auto-merge       | [`.github/workflows/dependabot-auto-merge-reusable.yml`](./.github/workflows/dependabot-auto-merge-reusable.yml) | Reusable gated approval and deferred merge for dependency version updates |   Yes    |
+| Scorecard                   | [`.github/workflows/scorecard-reusable.yml`](./.github/workflows/scorecard-reusable.yml)                         | Reusable workflow for OpenSSF Scorecard supply-chain security analysis    |   Yes    |
+| OSV Scanner PR Diff Scan    | [`.github/workflows/osv-scanner-pr-reusable.yml`](./.github/workflows/osv-scanner-pr-reusable.yml)               | Reusable workflow for PR diff vulnerability scans                         |   Yes    |
+| OSV Scanner Repository Scan | [`.github/workflows/osv-scanner-full-reusable.yml`](./.github/workflows/osv-scanner-full-reusable.yml)           | Reusable workflow for full repository vulnerability scans                 |   Yes    |
+| OSV Scanner                 | [`.github/workflows/osv-scanner.yml`](./.github/workflows/osv-scanner.yml)                                       | Validates the reusable OSV workflows; reference consumer example          |    No    |
 
 ## How Organization-Wide Files Work
 
@@ -89,33 +89,41 @@ repositories can call these workflows with a single `uses:` line.
 
 ### Which Workflows Are Reusable
 
-| Workflow              | Reusable | Reason                                                        |
-| :-------------------- | :------: | :------------------------------------------------------------ |
-| OSV Scanner PR        |   Yes    | Standard scan behavior across all repositories                |
-| OSV Scanner Full      |   Yes    | Standard full repository scan behavior                        |
-| Dependency Review     |   Yes    | Centralized policy with per-repo overrides                    |
-| Dependabot Auto-merge |   Yes    | Gated minor/patch dependency updates with per-repo exclusions |
-| Scorecard             |   Yes    | Standardized supply-chain security analysis                   |
-| Lint                  |    No    | Tightly coupled to this repo's Bun/markdownlint setup         |
-| autofix.ci            |    No    | Repository-specific formatting automation                     |
-| OSV Scanner Smoke     |    No    | Repository-specific validation of the reusable OSV workflows  |
+| Workflow                    | Reusable | Reason                                                        |
+| :-------------------------- | :------: | :------------------------------------------------------------ |
+| OSV Scanner PR Diff Scan    |   Yes    | Standard scan behavior across all repositories                |
+| OSV Scanner Repository Scan |   Yes    | Standard full repository scan behavior                        |
+| Dependency Review           |   Yes    | Centralized policy with per-repo overrides                    |
+| Dependabot Auto-merge       |   Yes    | Gated minor/patch dependency updates with per-repo exclusions |
+| Scorecard                   |   Yes    | Standardized supply-chain security analysis                   |
+| Lint                        |    No    | Tightly coupled to this repo's Bun/markdownlint setup         |
+| autofix.ci                  |    No    | Repository-specific formatting automation                     |
+| OSV Scanner                 |    No    | Repository-specific validation of the reusable OSV workflows  |
 
 ### OSV Scanner Reusable Workflow
 
 Provides reusable workflows for [OSV Scanner](https://google.github.io/osv-scanner/) vulnerability
-detection.
+detection. See the
+[local-workflow rationale](./docs/security/dependency-security.md#why-windlass-maintains-osv-scanner-reusable-workflows)
+for why Windlass maintains these workflows and the remaining differences from upstream.
 
 #### Available Workflows
 
-| Workflow     | File                            | Trigger                                 | Behavior                                                                    |
-| :----------- | :------------------------------ | :-------------------------------------- | :-------------------------------------------------------------------------- |
-| PR Diff Scan | `osv-scanner-pr-reusable.yml`   | `pull_request`, `merge_group`           | Compares base vs head branch, reports only newly introduced vulnerabilities |
-| Full Scan    | `osv-scanner-full-reusable.yml` | `push`, `schedule`, `workflow_dispatch` | Reports all known vulnerabilities in the repository                         |
+| Workflow        | File                            | Trigger                                 | Behavior                                                                    |
+| :-------------- | :------------------------------ | :-------------------------------------- | :-------------------------------------------------------------------------- |
+| PR Diff Scan    | `osv-scanner-pr-reusable.yml`   | `pull_request`, `merge_group`           | Compares base vs head branch, reports only newly introduced vulnerabilities |
+| Repository Scan | `osv-scanner-full-reusable.yml` | `push`, `schedule`, `workflow_dispatch` | Reports all known vulnerabilities in the repository                         |
 
 #### Standard Defaults
 
-- `scan-args` defaults to `--recursive ./`: OSV Scanner auto-detects supported lockfiles across
-  ecosystems
+- `scan-args` defaults to the upstream `-r` plus `./` arguments: recursively scan the repository and
+  auto-detect supported lockfiles across ecosystems
+- `runs-on` defaults to `ubuntu-latest`: custom or self-hosted runners must be trusted and
+  compatible with the Docker-based actions and Harden Runner
+- `matrix-property` defaults to empty: prefix generated filenames and artifact names as described
+  below; it does not define a matrix strategy
+- `export-results` defaults to `false`: set to `true` to export scan JSON through workflow outputs;
+  large results may hit GitHub Actions output size limits
 - `upload-sarif` defaults to `true`: set to `false` for repositories where SARIF upload is not
   available
 - `fail-on-vuln` defaults to `true`: the workflow fails when vulnerabilities are found
@@ -124,10 +132,30 @@ detection.
 - `allowed-endpoints` defaults to empty: one endpoint per line (e.g., `api.github.com:443`); only
   takes effect when `egress-policy` is `block`
 
+#### Outputs and Artifacts
+
+| Workflow        | JSON workflow outputs        |
+| :-------------- | :--------------------------- |
+| PR Diff Scan    | `old-results`, `new-results` |
+| Repository Scan | `results`                    |
+
+Outputs are empty unless `export-results: true` and the corresponding JSON file exists.
+
+Artifacts are retained for five days:
+
+| Workflow        | Artifact names                                                                                                             |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| PR Diff Scan    | SARIF: `OSV Scanner SARIF file` and raw JSON: `old-json-results` and `new-json-results`, all prefixed by `matrix-property` |
+| Repository Scan | SARIF: `OSV Scanner SARIF file`, prefixed by `matrix-property`                                                             |
+
+Artifact uploads are independent of `upload-sarif` and are attempted on noncancelled runs even when
+earlier steps fail. Failed scans that do not produce the required nonempty JSON now fail explicitly
+instead of being treated as clean scans.
+
 #### Consumer Usage
 
 ```yaml
-name: OSV Scanner PR
+name: OSV Scanner PR Diff Scan
 on:
   pull_request:
   merge_group:
@@ -143,7 +171,7 @@ jobs:
 ```
 
 ```yaml
-name: OSV Scanner Full
+name: OSV Scanner Repository Scan
 on:
   schedule:
     - cron: "30 12 * * 1"
@@ -163,9 +191,9 @@ jobs:
 #### Reference Consumer
 
 This repository dogfoods both reusable workflows in
-[`.github/workflows/osv-scanner-smoke.yml`](./.github/workflows/osv-scanner-smoke.yml). Consult the
-smoke workflow as a working reference when wiring the PR diff scan and full scan into your own
-repository, including the required job permissions and `scan-args` overrides.
+[`.github/workflows/osv-scanner.yml`](./.github/workflows/osv-scanner.yml). Consult the smoke
+workflow as a working reference when wiring the PR diff scan and full scan into your own repository,
+including the required job permissions and `scan-args` overrides.
 
 #### Multi-Ecosystem Support
 

@@ -45,7 +45,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 │       ├── scorecard-reusable.yml          # Reusable OpenSSF Scorecard analysis
 │       ├── osv-scanner-pr-reusable.yml     # Reusable OSV PR diff scan
 │       ├── osv-scanner-full-reusable.yml   # Reusable OSV full scan
-│       └── osv-scanner-smoke.yml           # Reference consumer / smoke test
+│       └── osv-scanner.yml                 # Reference consumer / smoke test
 ├── bunfig.toml                     # bun fmt config + install security scanner + release age
 ├── .markdownlint-cli2.jsonc        # Markdown lint rule overrides
 ├── .editorconfig                   # Editor defaults (mirrors fmt)
@@ -82,7 +82,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 | Edit CI hardening                | `docs/security/workflow-hardening.md`                  |
 | Modify OSV PR scan               | `.github/workflows/osv-scanner-pr-reusable.yml`        |
 | Modify OSV full scan             | `.github/workflows/osv-scanner-full-reusable.yml`      |
-| Modify OSV smoke test            | `.github/workflows/osv-scanner-smoke.yml`              |
+| Modify OSV smoke test            | `.github/workflows/osv-scanner.yml`                    |
 
 ## CONVENTIONS
 
@@ -224,7 +224,7 @@ bunx lefthook run pre-commit
 - `SECURITY.md` has full supply chain integrity requirements
 - OSV Scanner reusable workflows support all ecosystems JS/Python/Go/Rust/Java/.NET/PHP
 - Consumer repos: `lint.yml`/`autofix.yml` are reference starting points, not reusable;
-  `osv-scanner-smoke.yml` is the reference consumer for the reusable OSV workflows
+  `osv-scanner.yml` is the reference consumer for the reusable OSV workflows
 
 ## cubic review workflow
 
