@@ -1,0 +1,142 @@
+README.md
+  s_52f7119da22f88::t_7e83017837d006 194-196
+  s_c3f7c143d8144c::t_b8483cd4dc35f1 58,95,115,140,158,174
+  s_747f6fd40d0197::t_f7fbe644d8bb33 119-126,135-136,141-145,150-153
+  s_747f6fd40d0197::t_9d521715f46ac1 106-108
+  s_fb37edcf564a6b::t_9e5680d6928399 50-57,59,92-94,96-101,112-114,137-139
+  s_527de0c5cc46b1::t_a5c7638f57ae81 146-147,149
+  s_ed4a7e5b9b22f9::t_fb7a616e7cef38 148
+  s_ed4a7e5b9b22f9::t_f9517709e36fb7 6,154
+docs/security/workflow-hardening.md
+  s_fb37edcf564a6b::t_9e5680d6928399 145-146
+  s_c3f7c143d8144c::t_b8483cd4dc35f1 144
+AGENTS.md
+  s_88eb24bc40353d::t_ff1dd2b69a1dad 48,85,227
+docs/security/dependency-security.md
+  s_fb37edcf564a6b::t_9e5680d6928399 692
+  s_133fcf5a0ff2f3::t_09ff20b001ca47 745-754,760-763
+  s_6bcbbf8b5e9812::t_01127f04327704 690
+  s_52f7119da22f88::t_7e83017837d006 742-743
+  s_527de0c5cc46b1::t_a5c7638f57ae81 698
+  s_c3f7c143d8144c::t_b8483cd4dc35f1 721
+  s_133fcf5a0ff2f3::t_ebcffe9932d755 675-676,764-766
+  s_ed4a7e5b9b22f9::t_fb7a616e7cef38 702-703
+  s_26ccd42d24dfc7::t_8e226fd7578c4a 755-759
+  s_485fb0a2a7be12::t_a0f1458c0a80ec 688-689,691,693,695-697
+  s_133fcf5a0ff2f3::t_067c2d935df1c8 649-674,677-687,699-701,704
+  s_01bd9d0ff9c5a2::t_428d22ad390e22 709
+  s_ca6899b507623f::t_1c37a97322a04c 694
+  s_ed4a7e5b9b22f9::t_2f1e425803e170 744
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "47ebed4095b87a6981b479071c7622e3d1092408",
+  "prompts": {},
+  "sessions": {
+    "s_01bd9d0ff9c5a2": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3dfae3d1ffefDGy8x9ij1G9Ll",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_133fcf5a0ff2f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3e006b6affeCXLDticWv732ca",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_26ccd42d24dfc7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3d95d8bcffendIe5E6HsK0Lto",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_485fb0a2a7be12": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3d7b6cfaffeEPhoJwgfg7Z0od",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_527de0c5cc46b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3d233002ffepgQSBSC8SgPSOa",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_52f7119da22f88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3e32068fffeHNBBJ2OJz75xM7",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_6bcbbf8b5e9812": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d683e9affeEs0nDs18D9YETi",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_747f6fd40d0197": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3e009a82ffej70pjFre8hv5Wo",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_88eb24bc40353d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3e32068fffeHNBBJ2OJz75xM7",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_c3f7c143d8144c": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d4f05feffegsSu0NZIvJH2WZ",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_ca6899b507623f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d7b6cfaffeEPhoJwgfg7Z0od",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_ed4a7e5b9b22f9": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3d233002ffepgQSBSC8SgPSOa",
+        "model": "gpt-6-luna-fast"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_fb37edcf564a6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d3d4f05feffegsSu0NZIvJH2WZ",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
