@@ -3,6 +3,7 @@ name: OSV Scanner
 on:
   pull_request:
     paths:
+      - ".github/workflows/osv-scanner.yml"
       - ".github/workflows/osv-scanner-*.yml"
       - "README.md"
       - "SECURITY.md"
