@@ -646,11 +646,68 @@ The [OSV Scanner](https://google.github.io/osv-scanner/) workflow detects known 
 project dependencies using the Open Source Vulnerabilities database. It complements Dependency
 Review by scanning the entire dependency tree, not just changed dependencies.
 
+### Why Windlass Maintains OSV Scanner Reusable Workflows
+
+Upstream already provides full-scan and PR reusable workflows, each callable through one
+`jobs.<id>.uses:` job. One-line caller convenience alone is therefore not the differentiator.
+Windlass maintains local workflow adaptations so security owners can review changes centrally,
+propagate reviewed updates to consumers, and apply consistent runner and egress policy.
+[PR #19](https://github.com/windlasstech/.github/pull/19) records the original central-management
+and security rationale, and [PR #100](https://github.com/windlasstech/.github/pull/100) added
+configurable egress.
+
+Harden Runner is the decisive structural constraint. A caller job using `jobs.<id>.uses:` cannot
+also define `steps:`, and Harden Runner in another job cannot monitor the called job's separate
+runner. Harden Runner must therefore execute inside the reusable workflow as the first step of each
+scan job. See
+[Harden Runner in Reusable Workflows](./workflow-hardening.md#harden-runner-in-reusable-workflows).
+Direct calls to the upstream baseline would not provide this Windlass-controlled step. Central
+propagation follows the existing
+[internal reusable-workflow trust policy](./workflow-hardening.md#internal-reusable-workflows),
+including its `@main` risk acceptance and SHA-pinning rules.
+
+Windlass does not fork scanner or reporter behavior. The local workflows continue to invoke the
+upstream OSV Scanner and OSV Reporter actions; the local patch set covers workflow integration,
+security hardening, and compatibility.
+
+### Upstream Synchronization Baseline
+
+Both local workflows track OSV Scanner v2.8.1 at commit `b063649de1d90608953d3544d68935524358a428`.
+Use these immutable sources when comparing behavior:
+
+- [Upstream full-scan reusable workflow](https://github.com/google/osv-scanner-action/blob/b063649de1d90608953d3544d68935524358a428/.github/workflows/osv-scanner-reusable.yml)
+- [Upstream PR reusable workflow](https://github.com/google/osv-scanner-action/blob/b063649de1d90608953d3544d68935524358a428/.github/workflows/osv-scanner-reusable-pr.yml)
+
+For every future baseline update, compare both upstream sources, adopt their other functional
+changes, and reapply the complete Windlass patch set below. Update the baseline commit and source
+links in the same change, and re-review the difference table instead of replacing the local files
+with unmodified upstream copies.
+
+### Intentional Differences from Upstream
+
+| Area                             | Windlass implementation                                                                                                                                                                                             | Reason                                                                                                                                             |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Harden Runner                    | `step-security/harden-runner` is the first step in both reusable scan jobs.                                                                                                                                         | Provides required monitoring inside the called job's runner.                                                                                       |
+| Egress controls                  | Both workflows add `egress-policy` (default `audit`) and `allowed-endpoints` (default empty, effective with `block`).                                                                                               | Retains the audit floor while allowing caller-configured block mode.                                                                               |
+| Workflow names                   | Local workflow display names `OSV Scanner Repository Scan` and `OSV Scanner PR Diff Scan`; internal job IDs and output mappings now match upstream as `osv-scan`.                                                   | Keeps selected local display names while aligning internal job IDs and output mappings with upstream.                                              |
+| Permissions                      | Adds explicit workflow-level `permissions: contents: read`; job scopes remain `actions: read`, `contents: read`, and `security-events: write`.                                                                      | Makes the workflow default explicit while retaining the same least-privilege job scopes.                                                           |
+| Action reference management      | Local third-party actions use repository-reviewed full-length SHA pins managed by normal dependency automation. Local pins need not textually match upstream when scanner behavior and update policy are preserved. | Synchronization must not downgrade reviewed actions solely for textual parity.                                                                     |
+| License and modification notices | Google Apache-2.0 headers are retained and Windlass modification notices are added.                                                                                                                                 | Preserves attribution and identifies local changes.                                                                                                |
+| Shell form                       | Result exports use grouped output redirects, PR checkout commands quote `BASE_REVISION` and `GITHUB_SHA`, and `printf` writes an explicit newline before each `GITHUB_OUTPUT` delimiter.                            | Combines ShellCheck compliance with reliable delimiter termination when JSON has no trailing newline; no byte-for-byte output identity is claimed. |
+| Merge-group compatibility        | Normal PRs use `github.base_ref` for base checkout; `merge_group` uses `github.event.merge_group.base_sha`. The PR-specific Code Scanning URL prints only for `pull_request`.                                       | The existing local caller routes `merge_group` to the PR reusable workflow, while `GITHUB_BASE_REF` is PR-only.                                    |
+| Matrix artifact naming           | PR SARIF artifacts use the `matrix-property` prefix, matching Full SARIF and PR JSON artifacts.                                                                                                                     | Prevents artifact-name collisions between matrix jobs in the same run.                                                                             |
+| Failure-tolerant result exports  | When `export-results` is enabled, both workflows run the export step unless cancelled, including after a vulnerability verdict, so requested existing JSON remains available.                                       | Intentionally differs from upstream implicit-success behavior.                                                                                     |
+
+All other functional behavior tracks the baseline, including the remaining inputs and outputs,
+`runs-on`, `matrix-property` prefixes, conditional guards, JSON exports, artifact behavior,
+`!cancelled()` upload guards, code-scanning URLs, and error troubleshooters, except for the
+intentional differences documented above.
+
 ### Recommended Defaults
 
 - `upload-sarif: true`: upload results to the repository's code scanning dashboard
 - `fail-on-vuln: true`: fail the workflow when vulnerabilities are found
-- `scan-args` defaulting to `--recursive ./` for automatic lockfile detection
+- `scan-args` defaulting to `-r` plus `./` for automatic recursive lockfile detection
 
 Repository-specific overrides are supported:
 
@@ -662,7 +719,7 @@ Repository-specific overrides are supported:
 ### Consumer Caller Example
 
 ```yaml
-name: OSV Scanner PR
+name: OSV Scanner PR Diff Scan
 on:
   pull_request:
   merge_group:
@@ -683,8 +740,31 @@ high-privilege consumers may pin a full-length commit SHA instead, and callers o
 organization must do so.
 
 The `.github` repository dogfoods both reusable workflows in its
-[`osv-scanner-smoke.yml`](../../.github/workflows/osv-scanner-smoke.yml) workflow. Consult it as a
-working reference consumer when wiring the PR diff scan and full scan into your own repository.
+[`osv-scanner.yml`](../../.github/workflows/osv-scanner.yml) workflow. Consult it as a working
+reference consumer when wiring the PR diff scan and full scan into your own repository.
+
+### Security-Relevant Consumer Compatibility
+
+- **Artifact retention and data exposure:** The full workflow uploads a SARIF artifact. The PR
+  workflow uploads SARIF plus raw old-results and new-results JSON artifacts. Each artifact has
+  five-day retention. These are additional copies of dependency and vulnerability data, so include
+  artifact access and retention in the repository's data-exposure review.
+- **Independent artifact and output controls:** Artifact uploads use `!cancelled()` guards and are
+  independent of `upload-sarif` and `export-results`. Setting `upload-sarif: false` disables only
+  the code-scanning upload, while `export-results` controls only JSON job outputs. Neither input
+  disables artifact uploads.
+- **Block-mode artifact endpoints:** Artifact uploads add network traffic beyond scanning and SARIF
+  upload. Before enabling block mode, consumers must establish artifact, results-service, and
+  object-storage destinations from actual Harden Runner audit telemetry for their own environment,
+  then derive `allowed-endpoints` from those observations. Do not guess endpoints or copy
+  environment-specific endpoint lists from another repository.
+- **Custom and self-hosted runners:** The `runs-on` input accepts custom and self-hosted runner
+  labels. Selected runners must be trusted for the caller repository and its scan data, and must be
+  compatible with the Docker-based actions and Harden Runner. The workflow does not validate either
+  property.
+- **Failed scans:** The workflows fail closed when a failed scan leaves required JSON output missing
+  or empty. A failed full scan cannot be reported as no vulnerabilities, and a failed PR scan cannot
+  be reported as no new vulnerabilities, merely because the result file is absent or empty.
 
 ## References
 

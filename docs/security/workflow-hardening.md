@@ -141,8 +141,9 @@ Two structural reasons rule out caller-side placement:
   Runner monitors only the runner of the job it executes in. A step in any other caller job observes
   nothing about the called workflow's job.
 
-This repository's reusable workflows (OSV Scanner PR/Full, Dependency Review, Scorecard) therefore
-ship Harden Runner built in, with `egress-policy: audit` as the non-removable floor.
+This repository's reusable workflows (OSV Scanner PR Diff Scan/Repository Scan, Dependency Review,
+Scorecard) therefore ship Harden Runner built in, with `egress-policy: audit` as the non-removable
+floor.
 
 - **Caller-configurable policy**: The reusable workflows expose an `egress-policy` input (string,
   default `audit`) and an `allowed-endpoints` input (string, default empty, one endpoint per line
