@@ -156,8 +156,12 @@ parentheses or a comma-heavy list.
   `allowed-dependency-files` with root-anchored ownerless CODEOWNERS exceptions; workflow files must
   not be eligible dependency paths and are unconditionally refused approval and merge.
 - **SHA pinning**: All third-party actions are pinned to full-length SHAs. Local reusable `uses:`
-  paths (e.g. `./.github/workflows/...`) are resolved at the caller's commit, so they are
+  paths (e.g. `$/.github/workflows/...`) are resolved at the caller's commit, so they are
   structurally immutable and exempt.
+- **Temporary `$/` lint ignores**: The four actionlint ignore regexes in
+  `.github/workflows/lint.yml` apply only to the four exact local reusable workflow paths. Remove
+  them after upstream actionlint PR #732 is merged and released with official `$/` support; see
+  `docs/security/workflow-hardening.md#workflow-linting`.
 - **Consumer exception**: Windlass consumers reference this repo's reusable workflows by `@main` as
   a documented risk acceptance (immediate fleet-wide propagation, not SHA-equivalent security);
   high-privilege consumers may pin a SHA, and callers outside the Windlass organization must. See
@@ -185,7 +189,7 @@ parentheses or a comma-heavy list.
 - **Don't commit without signing**: Org requires GPG/SSH/Sigstore signed commits
 - **Don't delete `bun.lock`**: Lockfiles must stay committed; dependency review and OSV scans depend
   on them
-- **Don't SHA-pin local reusable calls**: `uses: ./.github/workflows/...` is a path, not a ref;
+- **Don't SHA-pin local reusable calls**: `uses: $/.github/workflows/...` is a path, not a ref;
   pinning applies to third-party actions, plus optional SHA pins for high-privilege consumers of
   this repo's cross-repo reusable workflows
 - **Don't add a translation without the README row**: `docs/CODE_OF_CONDUCT.<tag>.md` files are

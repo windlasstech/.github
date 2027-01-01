@@ -52,9 +52,11 @@ All GitHub Actions workflows enforce supply-chain protections:
 Reusable workflows published from `windlasstech/.github` are exempt from the SHA-pinning
 requirement, for two distinct reasons:
 
-- **Local references** (`uses: ./.github/workflows/...`): GitHub resolves local reusable workflow
-  paths at the caller workflow's own commit, so there is no separate ref to pin. The reference is
-  structurally immutable, and every change is reviewed in the same commit as its callers.
+- **Local references** (`uses: $/.github/workflows/...`): GitHub resolves local reusable workflow
+  paths at the caller workflow's own commit, so there is no separate ref to pin. The `$/` prefix
+  identifies a same-repository workflow at that commit; resolution does not depend on the
+  checked-out workspace. The reference is structurally immutable, and every change is reviewed in
+  the same commit as its callers.
 - **Cross-repository references** (`uses: windlasstech/.github/...@main`): Windlass consumer
   repositories reference these workflows by branch name as a deliberate risk acceptance, not as a
   security equivalent of SHA pinning. The `.github` repository is managed within the same
@@ -105,6 +107,11 @@ Add the action to CI after checkout:
 
 For repository-wide workflow validation, include this step in the repository lint workflow so every
 workflow change is checked automatically.
+
+The four actionlint ignore regexes in `.github/workflows/lint.yml` are temporary and apply only to
+the four exact local reusable workflow paths that use `$/`; they do not suppress other workflow
+diagnostics. Remove them after upstream actionlint PR #732 is merged and released with official `$/`
+support.
 
 ## Runner Security
 
