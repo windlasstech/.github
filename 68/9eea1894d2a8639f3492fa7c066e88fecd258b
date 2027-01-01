@@ -1,0 +1,19 @@
+.github/workflows/osv-scanner.yml
+  s_2a956fbad191a8::t_582fea45903c4d 33-35,50-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "689eea1894d2a8639f3492fa7c066e88fecd258b",
+  "prompts": {},
+  "sessions": {
+    "s_2a956fbad191a8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d33849069ffecW0hnebqhrmnVF",
+        "model": "k3.1-pro"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
