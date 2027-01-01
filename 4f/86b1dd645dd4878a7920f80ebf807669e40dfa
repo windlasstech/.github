@@ -1,0 +1,23 @@
+docs/security/workflow-hardening.md
+  s_a94aee920f3526::t_71a427b70d2490 94-96,117-134,138-142,401
+  s_a94aee920f3526::t_c26ecda3de2154 135-137
+AGENTS.md
+  s_a94aee920f3526::t_71a427b70d2490 40,67,163-164,167,176-178
+  s_a94aee920f3526::t_d1050499102faa 165-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f86b1dd645dd4878a7920f80ebf807669e40dfa",
+  "prompts": {},
+  "sessions": {
+    "s_a94aee920f3526": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d33849069ffecW0hnebqhrmnVF",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
