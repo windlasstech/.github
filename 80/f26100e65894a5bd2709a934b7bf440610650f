@@ -1,0 +1,46 @@
+AGENTS.md
+  s_b4d8615071806b::t_10c37ad7bcd3e9 177-179
+  s_b4d8615071806b::t_59801b42ebccca 67
+  s_b4d8615071806b::t_e81284a4e3f8ec 40
+  s_a94aee920f3526::t_7bdf45305a0f84 165-167
+  s_b4d8615071806b::t_a9743408c82f06 163-164,168
+docs/security/workflow-hardening.md
+  s_75f18693d48c37::t_5bf9cbadebdc8d 94-96
+  s_a94aee920f3526::t_cd629f76789ce4 135-142
+  s_75f18693d48c37::t_ea71e8d50212bd 124-126
+  s_75f18693d48c37::t_be3419680c5c28 117-123,127-130,134,143-147
+  s_a94aee920f3526::t_b7146733e6f206 131-133
+  s_75f18693d48c37::t_63918f594e8d50 406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80f26100e65894a5bd2709a934b7bf440610650f",
+  "prompts": {},
+  "sessions": {
+    "s_75f18693d48c37": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d2f5c6d60ffd1iqX1s3yCdHIH3",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_a94aee920f3526": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d33849069ffecW0hnebqhrmnVF",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    },
+    "s_b4d8615071806b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d2f5c81a7ffeNEj7tlI3S1rONX",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
