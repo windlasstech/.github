@@ -1,0 +1,19 @@
+.github/workflows/zizmor.yml
+  s_a94aee920f3526::t_71a427b70d2490 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d0881aa6b840933a21d14f0e4462b160e90c6ebb",
+  "prompts": {},
+  "sessions": {
+    "s_a94aee920f3526": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d33849069ffecW0hnebqhrmnVF",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
