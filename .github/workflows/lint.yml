@@ -49,3 +49,9 @@ jobs:
           paths: |
             .github/workflows/*.yml
             .github/workflows/*.yaml
+          # Temporary until actionlint PR #732 is merged and released with official $/ support.
+          ignore: |
+            ^reusable workflow call "\$/\.github/workflows/dependency-review-reusable\.yml" at "uses" is not following the format .*$
+            ^reusable workflow call "\$/\.github/workflows/osv-scanner-pr-reusable\.yml" at "uses" is not following the format .*$
+            ^reusable workflow call "\$/\.github/workflows/osv-scanner-full-reusable\.yml" at "uses" is not following the format .*$
+            ^reusable workflow call "\$/\.github/workflows/scorecard-reusable\.yml" at "uses" is not following the format .*$
