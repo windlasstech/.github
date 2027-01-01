@@ -37,6 +37,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 │   ├── dependency-review-config.yml # Central dependency review policy
 │   └── workflows/                  # Caller + reusable pairs
 │       ├── lint.yml                        # Blocking markdownlint + actionlint
+│       ├── zizmor.yml                      # Regular-persona zizmor security audit with SARIF upload
 │       ├── autofix.yml                     # bun fmt via autofix.ci
 │       ├── dependency-review.yml           # Caller -> dependency-review-reusable.yml
 │       ├── dependency-review-reusable.yml  # Reusable dep vulnerability/license check
@@ -63,6 +64,7 @@ map). Tooling: Bun 1.4.4 (pinned), markdownlint-cli2, `bun fmt`, Lefthook.
 | Edit PR template                 | `.github/PULL_REQUEST_TEMPLATE.md`                     |
 | Change code ownership            | `.github/CODEOWNERS`                                   |
 | Modify lint CI                   | `.github/workflows/lint.yml`                           |
+| Modify zizmor security audit     | `.github/workflows/zizmor.yml`                         |
 | Modify formatting automation     | `.github/workflows/autofix.yml`                        |
 | Change lint rules                | `.markdownlint-cli2.jsonc`                             |
 | Change format rules              | `bunfig.toml` (`[fmt]`)                                |
@@ -156,14 +158,24 @@ parentheses or a comma-heavy list.
   `allowed-dependency-files` with root-anchored ownerless CODEOWNERS exceptions; workflow files must
   not be eligible dependency paths and are unconditionally refused approval and merge.
 - **SHA pinning**: All third-party actions are pinned to full-length SHAs. Local reusable `uses:`
-  paths (e.g. `./.github/workflows/...`) are resolved at the caller's commit, so they are
+  paths (e.g. `$/.github/workflows/...`) are resolved at the caller's commit, so they are
   structurally immutable and exempt.
+- **Workflow security audits**: actionlint is the blocking correctness check. `zizmor.yml`
+  complements it using the default regular persona. The current workflow sets
+  `strict-collection: true` and inherits the upstream `fail-on-no-inputs: true` default; with
+  `advanced-security: true` by default, SARIF findings do not themselves fail the job. See
+  [workflow security audits](docs/security/workflow-hardening.md#workflow-security-audits).
+- **Temporary `$/` lint ignores**: The four actionlint ignore regexes in
+  `.github/workflows/lint.yml` apply only to the four exact local reusable workflow paths. Remove
+  them after upstream actionlint PR #732 is merged and released with official `$/` support; see
+  `docs/security/workflow-hardening.md#workflow-linting`.
 - **Consumer exception**: Windlass consumers reference this repo's reusable workflows by `@main` as
   a documented risk acceptance (immediate fleet-wide propagation, not SHA-equivalent security);
   high-privilege consumers may pin a SHA, and callers outside the Windlass organization must. See
   README.md and `docs/security/workflow-hardening.md#internal-reusable-workflows`.
-- **Harden Runner**: Every job runs harden-runner. `egress-policy: audit` is the floor; callers may
-  pass `block` with an explicit `allowed-endpoints` list (this repo's callers use block mode).
+- **Harden Runner**: Every job must start with Harden Runner. `egress-policy: audit` is the floor;
+  callers may pass `block` with an explicit `allowed-endpoints` list (this repo's callers use block
+  mode).
 - **Least privilege**: Workflow-level `permissions` are empty/read-only; jobs add only the scopes
   they need (`security-events: write` for SARIF, `id-token: write` for Scorecard publishing, etc.).
 
@@ -185,7 +197,7 @@ parentheses or a comma-heavy list.
 - **Don't commit without signing**: Org requires GPG/SSH/Sigstore signed commits
 - **Don't delete `bun.lock`**: Lockfiles must stay committed; dependency review and OSV scans depend
   on them
-- **Don't SHA-pin local reusable calls**: `uses: ./.github/workflows/...` is a path, not a ref;
+- **Don't SHA-pin local reusable calls**: `uses: $/.github/workflows/...` is a path, not a ref;
   pinning applies to third-party actions, plus optional SHA pins for high-privilege consumers of
   this repo's cross-repo reusable workflows
 - **Don't add a translation without the README row**: `docs/CODE_OF_CONDUCT.<tag>.md` files are

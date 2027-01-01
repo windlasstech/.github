@@ -52,9 +52,11 @@ All GitHub Actions workflows enforce supply-chain protections:
 Reusable workflows published from `windlasstech/.github` are exempt from the SHA-pinning
 requirement, for two distinct reasons:
 
-- **Local references** (`uses: ./.github/workflows/...`): GitHub resolves local reusable workflow
-  paths at the caller workflow's own commit, so there is no separate ref to pin. The reference is
-  structurally immutable, and every change is reviewed in the same commit as its callers.
+- **Local references** (`uses: $/.github/workflows/...`): GitHub resolves local reusable workflow
+  paths at the caller workflow's own commit, so there is no separate ref to pin. The `$/` prefix
+  identifies a same-repository workflow at that commit; resolution does not depend on the
+  checked-out workspace. The reference is structurally immutable, and every change is reviewed in
+  the same commit as its callers.
 - **Cross-repository references** (`uses: windlasstech/.github/...@main`): Windlass consumer
   repositories reference these workflows by branch name as a deliberate risk acceptance, not as a
   security equivalent of SHA pinning. The `.github` repository is managed within the same
@@ -89,8 +91,9 @@ extend to any third-party action or workflow.
 Lint all workflow files with
 [`windlasstech/actionlint-hardened-action`](https://github.com/windlasstech/actionlint-hardened-action).
 This action runs [actionlint](https://github.com/rhysd/actionlint) from a SHA-pinned Docker image
-and checks for common workflow mistakes, invalid expressions, missing permissions, and insecure
-patterns.
+and checks workflow correctness, including common workflow mistakes, invalid expressions, and
+missing permissions. actionlint remains the blocking workflow-correctness check; zizmor provides
+complementary security analysis and does not replace it.
 
 Add the action to CI after checkout:
 
@@ -105,6 +108,47 @@ Add the action to CI after checkout:
 
 For repository-wide workflow validation, include this step in the repository lint workflow so every
 workflow change is checked automatically.
+
+The four actionlint ignore regexes in `.github/workflows/lint.yml` are temporary and apply only to
+the four exact local reusable workflow paths that use `$/`; they do not suppress other workflow
+diagnostics. Remove them after upstream actionlint PR #732 is merged and released with official `$/`
+support.
+
+### Workflow Security Audits
+
+Use [`zizmorcore/zizmor-action`](https://github.com/zizmorcore/zizmor-action) for complementary
+security-focused workflow analysis. In v0.9.2, the default persona is `regular`; inherited input
+defaults are `advanced-security: true`, `online-audits: true`, and `version: latest`.
+
+The current local configuration sets `strict-collection: true`, so collected workflow parse and
+schema errors are fatal. It inherits the upstream v0.9.2 `fail-on-no-inputs: true` default, so an
+empty input collection fails the run. Retain this default unless empty audit coverage is explicitly
+accepted.
+
+Keep `zizmorcore/zizmor-action` pinned to a full 40-character commit SHA. Windlass intentionally
+retains `version: latest` so new zizmor audits and fixes apply without a separate updater. The
+executable can change between runs independently of the pinned action, so identical workflow commits
+can produce different findings; this non-reproducibility is an accepted trade-off. Action-reference
+SHA pinning and zizmor tool-version selection are separate controls.
+
+With `advanced-security: true`, the action uploads SARIF results to GitHub code scanning. Findings
+alone do not fail the job; this does not suppress operational failures. Use GitHub code-scanning
+rulesets when findings must block merges.
+
+Keep workflow-level permissions empty or read-only. Public repositories using the default Advanced
+Security upload mode require job-scoped `security-events: write`.
+
+Private repositories without the required GitHub Advanced Security or Code Quality entitlement must
+set `advanced-security: false` and omit `security-events: write`. This includes all current Windlass
+private repositories because neither paid service is enabled. In this mode, zizmor reports findings
+to the console and uses normal finding-related exit codes instead of uploading SARIF. Private
+checkouts still require `contents: read`; do not remove permissions required for repository access.
+If the required entitlement is added later, Advanced Security mode additionally requires
+`contents: read` and `actions: read`.
+
+Every analysis job must start with Harden Runner under [Runner Security](#runner-security).
+`egress-policy: audit` is the floor; progress to `block` after baselining. No read-only or
+analysis-only exemption applies.
 
 ## Runner Security
 
@@ -364,6 +408,7 @@ When adding or modifying workflows, all PR authors must:
      artifacts page
    - `packages: write`: Required for container registry pushes
    - `pull-requests: write`: Required for PR comments
+   - `security-events: write`: Required for SARIF/code-scanning uploads
 
    Example:
 
