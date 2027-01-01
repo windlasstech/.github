@@ -1,0 +1,25 @@
+.github/workflows/dependency-review.yml
+  s_9a9c940ef64f45::t_4f9e2c487fdd28 15
+.github/workflows/osv-scanner.yml
+  s_9a9c940ef64f45::t_6df8fb106a9d5c 28,45
+.github/workflows/lint.yml
+  s_9a9c940ef64f45::t_2c7b4e220b36a7 52-57
+.github/workflows/scorecard.yml
+  s_9a9c940ef64f45::t_bdcd19e2a8c8d6 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67b5652a26bda70da125a9ba5bee9a4e3daa5ecf",
+  "prompts": {},
+  "sessions": {
+    "s_9a9c940ef64f45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ses_d32ac9572ffenuFeTWWy0jmCiD",
+        "model": "unknown"
+      },
+      "human_author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
