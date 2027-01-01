@@ -1,0 +1,14 @@
+.github/workflows/lint.yml
+  h_495200fbbeca45 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd9177189cac0242184838e80288b5c2599e1459",
+  "prompts": {},
+  "humans": {
+    "h_495200fbbeca45": {
+      "author": "Yunseo Kim <git@yunseo.kim>"
+    }
+  }
+}
