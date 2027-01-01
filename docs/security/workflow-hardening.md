@@ -91,8 +91,9 @@ extend to any third-party action or workflow.
 Lint all workflow files with
 [`windlasstech/actionlint-hardened-action`](https://github.com/windlasstech/actionlint-hardened-action).
 This action runs [actionlint](https://github.com/rhysd/actionlint) from a SHA-pinned Docker image
-and checks for common workflow mistakes, invalid expressions, missing permissions, and insecure
-patterns.
+and checks workflow correctness, including common workflow mistakes, invalid expressions, and
+missing permissions. actionlint remains the blocking workflow-correctness check; zizmor provides
+complementary security analysis and does not replace it.
 
 Add the action to CI after checkout:
 
@@ -112,6 +113,32 @@ The four actionlint ignore regexes in `.github/workflows/lint.yml` are temporary
 the four exact local reusable workflow paths that use `$/`; they do not suppress other workflow
 diagnostics. Remove them after upstream actionlint PR #732 is merged and released with official `$/`
 support.
+
+### Workflow Security Audits
+
+Use [`zizmorcore/zizmor-action`](https://github.com/zizmorcore/zizmor-action) for complementary
+security-focused workflow analysis. In v0.9.2, the default persona is `regular`; inherited input
+defaults are `advanced-security: true`, `online-audits: true`, and `version: latest`.
+
+The current local configuration sets `strict-collection: true`, so collected workflow parse and
+schema errors are fatal. It inherits the upstream v0.9.2 `fail-on-no-inputs: true` default, so an
+empty input collection fails the run. Retain this default unless empty audit coverage is explicitly
+accepted.
+
+Keep `zizmorcore/zizmor-action` pinned to a full 40-character commit SHA. `version: latest` selects
+the zizmor tool, not a mutable action reference, and does not weaken action pinning.
+
+With `advanced-security: true`, the action uploads SARIF results to GitHub code scanning. Findings
+alone do not fail the job; this does not suppress operational failures. Use GitHub code-scanning
+rulesets when findings must block merges.
+
+Keep workflow-level permissions empty or read-only. The default upload mode requires job-scoped
+`security-events: write` in public repositories; private repositories additionally require
+job-scoped `contents: read` and `actions: read`.
+
+Every analysis job must start with Harden Runner under [Runner Security](#runner-security).
+`egress-policy: audit` is the floor; progress to `block` after baselining. No read-only or
+analysis-only exemption applies.
 
 ## Runner Security
 
@@ -371,6 +398,7 @@ When adding or modifying workflows, all PR authors must:
      artifacts page
    - `packages: write`: Required for container registry pushes
    - `pull-requests: write`: Required for PR comments
+   - `security-events: write`: Required for SARIF/code-scanning uploads
 
    Example:
 
