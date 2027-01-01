@@ -125,8 +125,11 @@ schema errors are fatal. It inherits the upstream v0.9.2 `fail-on-no-inputs: tru
 empty input collection fails the run. Retain this default unless empty audit coverage is explicitly
 accepted.
 
-Keep `zizmorcore/zizmor-action` pinned to a full 40-character commit SHA. `version: latest` selects
-the zizmor tool, not a mutable action reference, and does not weaken action pinning.
+Keep `zizmorcore/zizmor-action` pinned to a full 40-character commit SHA. Windlass intentionally
+retains `version: latest` so new zizmor audits and fixes apply without a separate updater. The
+executable can change between runs independently of the pinned action, so identical workflow commits
+can produce different findings; this non-reproducibility is an accepted trade-off. Action-reference
+SHA pinning and zizmor tool-version selection are separate controls.
 
 With `advanced-security: true`, the action uploads SARIF results to GitHub code scanning. Findings
 alone do not fail the job; this does not suppress operational failures. Use GitHub code-scanning
