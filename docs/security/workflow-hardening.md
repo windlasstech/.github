@@ -135,9 +135,16 @@ With `advanced-security: true`, the action uploads SARIF results to GitHub code 
 alone do not fail the job; this does not suppress operational failures. Use GitHub code-scanning
 rulesets when findings must block merges.
 
-Keep workflow-level permissions empty or read-only. The default upload mode requires job-scoped
-`security-events: write` in public repositories; private repositories additionally require
-job-scoped `contents: read` and `actions: read`.
+Keep workflow-level permissions empty or read-only. Public repositories using the default Advanced
+Security upload mode require job-scoped `security-events: write`.
+
+Private repositories without the required GitHub Advanced Security or Code Quality entitlement must
+set `advanced-security: false` and omit `security-events: write`. This includes all current Windlass
+private repositories because neither paid service is enabled. In this mode, zizmor reports findings
+to the console and uses normal finding-related exit codes instead of uploading SARIF. Private
+checkouts still require `contents: read`; do not remove permissions required for repository access.
+If the required entitlement is added later, Advanced Security mode additionally requires
+`contents: read` and `actions: read`.
 
 Every analysis job must start with Harden Runner under [Runner Security](#runner-security).
 `egress-policy: audit` is the floor; progress to `block` after baselining. No read-only or
